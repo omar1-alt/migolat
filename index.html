@@ -838,14 +838,47 @@
         </div>
 
         <div class="installment-box" id="installmentBox">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:8px;line-height:1.7;">اكتب أرقام عقدك الحقيقية، والبرنامج هيحسب منها بس. كل المبالغ بعملة بلد العقار.</div>
           <div class="num-grid" style="grid-template-columns: repeat(2, 1fr); margin-bottom:0;">
             <div>
-              <label data-i18n="downPayLabel">المقدم (%)</label>
-              <input id="down_payment_pct" type="number" value="20" min="0" max="90">
+              <label>المقدم اللي دفعته (مبلغ)</label>
+              <input id="inst_down_amount" type="number" inputmode="decimal" value="" placeholder="0" min="0">
             </div>
             <div>
-              <label data-i18n="instYearsLabel">سنوات التقسيط</label>
-              <input id="installment_years" type="number" value="5" min="1" max="25">
+              <label>القسط الشهري الحالي (مبلغ)</label>
+              <input id="inst_monthly" type="number" inputmode="decimal" value="" placeholder="مثال: 12000" min="0">
+            </div>
+          </div>
+          <div class="num-grid" style="grid-template-columns: repeat(2, 1fr); margin:10px 0 0;">
+            <div>
+              <label>سنين دفعتها لحد دلوقتي</label>
+              <input id="inst_years_paid" type="number" inputmode="decimal" value="" placeholder="0 لو جديدة" min="0" step="0.5">
+            </div>
+            <div>
+              <label>سنين متبقية عليك</label>
+              <input id="inst_years_left" type="number" inputmode="decimal" value="" placeholder="مثال: 8" min="0" step="0.5">
+            </div>
+          </div>
+          <div class="num-grid" style="grid-template-columns: repeat(2, 1fr); margin:10px 0 0;">
+            <div>
+              <label>القسط</label>
+              <select id="inst_type" onchange="updateInstFields()">
+                <option value="fixed">ثابت (مش بيتغير)</option>
+                <option value="variable">متغير (بيزيد)</option>
+              </select>
+            </div>
+            <div id="instEscWrap" style="display:none;">
+              <label>نسبة الزيادة كل سنة (%)</label>
+              <input id="inst_escalation_pct" type="number" inputmode="decimal" value="" placeholder="مثال: 10" min="0" max="100">
+            </div>
+          </div>
+          <div class="num-grid" style="grid-template-columns: repeat(2, 1fr); margin:10px 0 0;">
+            <div>
+              <label>حالة الوحدة</label>
+              <select id="inst_delivery">
+                <option value="new">لسه ما اتسلّمتش</option>
+                <option value="delivered">اتسلّمت</option>
+              </select>
             </div>
           </div>
         </div>
@@ -977,6 +1010,7 @@
           <div class="stat-val blue" id="resRentEst"></div>
         </div>
       </div>
+      <div class="installment-box" id="instDetails" style="display:none;margin-top:12px;line-height:1.9;font-size:13.5px;"></div>
     </section>
   </div>
 
@@ -1830,6 +1864,10 @@
 
   let lastValuation = null;
   let searchTimer = null;
+  function updateInstFields() {
+    document.getElementById("instEscWrap").style.display = document.getElementById("inst_type").value === "variable" ? "block" : "none";
+  }
+
   function calculateValuation(skipCount) {
     const activePlan = getActivePlan();
     if (!skipCount) {
@@ -1920,15 +1958,40 @@
     let labelMain = "السعر الكاش التقديري";
     let instMonths = 0;
     let monthlyInst = 0;
+    let instInfo = null;
+    let instSecondLabel = null;
+    const _instBox = document.getElementById("instDetails");
+    if (_instBox) _instBox.style.display = "none";
 
     if (state.payment_mode === "installment" && state.deal_type === "sale") {
-      const dpPct = Math.min(90, Math.max(0, parseFloat(document.getElementById("down_payment_pct").value) || 20));
-      const years = Math.max(1, parseInt(document.getElementById("installment_years").value, 10) || 5);
-      instMonths = years * 12;
-      const remaining = cashTotal * (1 - dpPct / 100);
-      displayTotal = (cashTotal * (dpPct / 100)) + (remaining * (1 + 0.065 * years));
-      monthlyInst = (remaining * (1 + 0.065 * years)) / instMonths;
-      labelMain = `إجمالي التقسيط (على ${instMonths} شهر = ${years} سنوات)`;
+      const num = (id) => { const v = parseFloat(document.getElementById(id).value); return Number.isFinite(v) ? v : 0; };
+      const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+      const dp = Math.max(0, num("inst_down_amount"));
+      const M = Math.max(0, num("inst_monthly"));
+      const P = clamp(num("inst_years_paid"), 0, 50);
+      const R = clamp(num("inst_years_left"), 0, 50);
+      const variable = document.getElementById("inst_type").value === "variable";
+      const g = variable ? clamp(num("inst_escalation_pct"), 0, 100) / 100 : 0;
+      const delivered = document.getElementById("inst_delivery").value === "delivered";
+      const remainN = Math.round(R * 12), paidN = Math.round(P * 12);
+      instMonths = remainN + paidN;
+      if (M <= 0 || remainN <= 0) {
+        instInfo = { incomplete: true };
+      } else {
+        // المتبقي: القسط الحالي M للـ 12 شهر الجاية، وبعدها بيزيد بنسبة g كل 12 شهر
+        let remainAmt = 0;
+        for (let k = 0; k < remainN; k++) remainAmt += M * Math.pow(1 + g, Math.floor(k / 12));
+        // المدفوع: لو القسط ثابت فهو بالظبط. لو متغير فهو تقدير بنفس النسبة للخلف
+        let paidAmt = 0;
+        for (let k = 1; k <= paidN; k++) paidAmt += M / Math.pow(1 + g, Math.floor((k - 1) / 12) + 1);
+        const lastPay = M * Math.pow(1 + g, Math.floor((remainN - 1) / 12));
+        const total = dp + paidAmt + remainAmt;
+        displayTotal = total;
+        monthlyInst = M;
+        labelMain = "إجمالي تكلفتك (مقدم + أقساط)";
+        instSecondLabel = "القسط الشهري الحالي";
+        instInfo = { dp, M, P, R, variable, g, delivered, remainN, paidN, remainAmt, paidAmt, lastPay, total, incomplete: false };
+      }
     }
 
     // Realistic rent calculation:
@@ -1989,12 +2052,36 @@
     } else if (state.payment_mode === "installment") {
       document.getElementById("resMainLabel").innerText = labelMain;
       document.getElementById("resEstPrice").innerText = formatFromLocalCurrency(displayTotal, localCode);
-      document.getElementById("resSecondLabel").innerText = `القسط الشهري (على ${instMonths} شهر)`;
+      document.getElementById("resSecondLabel").innerText = instSecondLabel || `القسط الشهري (على ${instMonths} شهر)`;
       document.getElementById("resRangePrice").innerText = `${formatFromLocalCurrency(monthlyInst, localCode)} / شهر`;
-      document.getElementById("resThirdLabel").innerText = "مدة التقسيط بالشهور";
-      document.getElementById("resSqmPrice").innerText = `${instMonths} شهر`;
+      document.getElementById("resThirdLabel").innerText = "الأقساط (المتبقي / الكلي)";
+      document.getElementById("resSqmPrice").innerText = (instInfo && !instInfo.incomplete) ? `${instInfo.remainN} / ${instInfo.remainN + instInfo.paidN} شهر` : "—";
       document.getElementById("resFourthLabel").innerText = "الإيجار الشهري المتوقع";
       document.getElementById("resRentEst").innerText = `${formatFromLocalCurrency(monthlyRent, localCode)} / شهر`;
+      if (instInfo && _instBox) {
+        const f = (v) => formatFromLocalCurrency(v, localCode);
+        const I = instInfo;
+        if (I.incomplete) {
+          _instBox.innerHTML = `<div style="font-weight:800;color:var(--gold-light);margin-bottom:6px;">📑 تفاصيل التقسيط</div><div>اكتب <b>القسط الشهري الحالي</b> و<b>السنين المتبقية</b> على الأقل عشان يتحسب التقسيط. المعروض فوق هو السعر الكاش التقديري بس.</div>`;
+        } else {
+          const rows = [
+            `<b>المقدم اللي دفعته:</b> ${f(I.dp)}`,
+            `<b>مدة التقسيط:</b> ${I.remainN + I.paidN} قسط (دفعت ${I.paidN}، ومتبقي ${I.remainN})`,
+            I.variable
+              ? `<b>القسط:</b> متغير بيزيد ${+(I.g * 100).toFixed(2)}% كل سنة — القسط الحالي ${f(I.M)} وآخر قسط ${f(I.lastPay)}`
+              : `<b>القسط:</b> ثابت ${f(I.M)} شهرياً طول المدة`,
+            `<b>اللي دفعته من الأقساط:</b> ${f(I.paidAmt)}${I.variable && I.paidN > 0 ? " (تقدير، لأن القسط متغير)" : ""}`,
+            `<b>الأقساط المتبقية:</b> ${I.remainN} قسط بقيمة ${f(I.remainAmt)}`,
+            `<b>إجمالي اللي دفعته لحد دلوقتي (مقدم + أقساط):</b> ${f(I.dp + I.paidAmt)}`,
+            `<b>إجمالي تكلفتك لحد آخر قسط:</b> ${f(I.total)}`,
+            `<b>القيمة السوقية الكاش التقديرية للوحدة:</b> ${f(cashTotal)} — ${I.total <= cashTotal ? "تكلفتك أقل منها بـ " + f(cashTotal - I.total) : "تكلفتك أعلى منها بـ " + f(I.total - cashTotal)}`,
+            `<b>حالة الوحدة:</b> ${I.delivered ? "اتسلّمت" : "لسه ما اتسلّمتش"}`
+          ];
+          _instBox.innerHTML = `<div style="font-weight:800;color:var(--gold-light);margin-bottom:6px;">📑 تفاصيل التقسيط</div>` + rows.map(r => `<div>${r}</div>`).join("") +
+            `<div style="font-size:11.5px;color:var(--muted);margin-top:6px;">كل الأرقام من اللي كتبته إنت. الزيادة بتتطبق كل 12 شهر من دلوقتي، وبدون أي فوايد أو خصم من البرنامج. المقارنة بالسوق على السعر الاسمي.</div>`;
+        }
+        _instBox.style.display = "block";
+      }
     } else {
       document.getElementById("resMainLabel").innerText = labelMain;
       document.getElementById("resEstPrice").innerText = formatFromLocalCurrency(displayTotal, localCode);
