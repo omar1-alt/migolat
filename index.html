@@ -1,0 +1,3367 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ميجولات العقارية (Migolat) — التقييم العقاري العالمي والسوق</title>
+<meta name="description" content="ميجولات العقارية — منصة تقييم عقاري عالمي وسوق عقاري، شات داخلي، مكالمات افتراضية، باقات اشتراك، ومساحات عمل معزولة للمكاتب العقارية." />
+<meta name="keywords" content="ميجولات, ميجولات العقارية, تقييم عقاري, العاشر من رمضان, عقارات, إيجار, تقسيط, مكاتب عقارية" />
+<meta property="og:title" content="ميجولات العقارية — التقييم العقاري العالمي والسوق" />
+<meta property="og:description" content="احسب سعر العقار، تواصل عبر الشات والمكالمة الداخلية، اشترك في الباقات، وأدر فريق مكتبك العقاري." />
+
+<link id="leaflet-css" rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script>
+  (function loadLeafletResilient() {
+    const cdns = [
+      { js: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js", css: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" },
+      { js: "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js", css: "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" },
+      { js: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js", css: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" }
+    ];
+    window.__leafletReady = false;
+    window.__leafletQueue = [];
+    window.whenLeafletReady = function(cb) {
+      if (window.L && typeof window.L.map === "function") { cb(); return; }
+      window.__leafletQueue.push(cb);
+    };
+    function flushQueue() {
+      window.__leafletReady = true;
+      const q = window.__leafletQueue.splice(0);
+      q.forEach(fn => { try { fn(); } catch (e) { console.error(e); } });
+    }
+    function tryLoad(idx) {
+      if (window.L && typeof window.L.map === "function") { flushQueue(); return; }
+      if (idx >= cdns.length) {
+        const st = document.getElementById("pinStatus");
+        if (st) st.innerText = "⚠️ تعذر تحميل مكتبة الخرائط (Leaflet) — الحاسبة والتقييم يعملان بدون خريطة.";
+        return;
+      }
+      const cssEl = document.getElementById("leaflet-css");
+      if (cssEl && idx > 0) cssEl.href = cdns[idx].css;
+      const s = document.createElement("script");
+      s.src = cdns[idx].js;
+      s.async = true;
+      s.onload = () => {
+        if (window.L && typeof window.L.map === "function") flushQueue();
+        else tryLoad(idx + 1);
+      };
+      s.onerror = () => tryLoad(idx + 1);
+      document.head.appendChild(s);
+    }
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", () => tryLoad(0));
+    } else {
+      tryLoad(0);
+    }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: rgba(15, 23, 42, 0.90);
+    --border: rgba(212, 175, 55, 0.28);
+    --border-soft: rgba(148, 163, 184, 0.18);
+    --gold: #d4af37;
+    --gold-light: #f3d06b;
+    --emerald: #10b981;
+    --emerald-dark: #059669;
+    --blue: #3b82f6;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif;
+    background:
+      radial-gradient(circle at 12% 10%, rgba(212, 175, 55, 0.13), transparent 36%),
+      radial-gradient(circle at 88% 85%, rgba(16, 185, 129, 0.11), transparent 42%),
+      var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 18px;
+  }
+
+  .container { max-width: 1400px; margin: auto; }
+
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    background: var(--panel);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 14px 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 800;
+    background: linear-gradient(135deg, #fff 15%, var(--gold-light) 85%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .brand p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+
+  .controls-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  select.lux-select {
+    background: #0b1222;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 8px 11px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    outline: none;
+    max-width: 240px;
+  }
+
+  /* Navigation Tabs */
+  .nav-tabs {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    background: rgba(15, 23, 42, 0.78);
+    color: #cbd5e1;
+    border: 1px solid var(--border-soft);
+    border-radius: 14px;
+    padding: 11px 22px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tab-btn:hover { border-color: var(--gold); color: var(--gold-light); }
+  .tab-btn.active {
+    background: linear-gradient(135deg, var(--gold), #b8891e);
+    color: #070b14;
+    border-color: var(--gold-light);
+    box-shadow: 0 6px 20px rgba(212, 175, 55, 0.28);
+  }
+
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 980px) { .main-grid { grid-template-columns: 1fr; } }
+
+  .glass-card {
+    background: var(--panel);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--border-soft);
+    border-radius: 20px;
+    padding: 18px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.38);
+  }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--gold-light);
+    margin: 0;
+  }
+
+  .search-wrap { position: relative; margin-bottom: 12px; }
+  .search-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .search-row input { flex: 1; min-width: 200px; }
+
+  .suggestions-box {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    background: #0b132b;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    max-height: 310px;
+    overflow-y: auto;
+    z-index: 1000;
+    display: none;
+    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.75);
+  }
+  .suggestion-group-header {
+    padding: 6px 14px;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--gold-light);
+    background: rgba(212, 175, 55, 0.10);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  }
+  .suggestion-item {
+    padding: 10px 14px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  }
+  .suggestion-item:last-child { border-bottom: none; }
+  .suggestion-item:hover { background: rgba(212, 175, 55, 0.16); color: var(--gold-light); }
+  .suggestion-sub { color: var(--muted); font-size: 11px; text-align: end; }
+
+  .map-frame-wrap { position: relative; margin-bottom: 10px; }
+  #map {
+    width: 100%;
+    height: 450px;
+    min-height: 420px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background-color: #0b132b;
+  }
+  .map-badge-overlay {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    z-index: 650;
+    background: rgba(7, 11, 20, 0.88);
+    border: 1px solid var(--border);
+    color: var(--gold-light);
+    padding: 5px 10px;
+    border-radius: 9px;
+    font-size: 11px;
+    font-weight: 800;
+    pointer-events: none;
+  }
+  .map-toolbar-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+
+  .coord-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  input[type="text"], input[type="number"], input[type="password"], input[type="email"], textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 11px;
+    border: 1px solid var(--border-soft);
+    background: #090e1a;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+    transition: 0.2s;
+  }
+  input:focus, textarea:focus { border-color: var(--gold); }
+  .coord-bar input { flex: 1; min-width: 190px; }
+
+  .btn {
+    border: none;
+    border-radius: 11px;
+    padding: 9px 15px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.12s, box-shadow 0.2s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-gold {
+    background: linear-gradient(135deg, var(--gold), #b8891e);
+    color: #090e1a;
+    box-shadow: 0 6px 20px rgba(212, 175, 55, 0.25);
+  }
+  .btn-emerald {
+    background: linear-gradient(135deg, var(--emerald), var(--emerald-dark));
+    color: #fff;
+    width: 100%;
+    padding: 13px;
+    font-size: 15px;
+    margin-top: 10px;
+    box-shadow: 0 10px 26px rgba(16, 185, 129, 0.3);
+  }
+  .btn-ghost {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--gold-light);
+    border: 1px solid var(--border);
+  }
+  .btn-danger {
+    background: rgba(239, 68, 68, 0.16);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.4);
+  }
+
+  .status-pill {
+    display: block;
+    background: rgba(212, 175, 55, 0.12);
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    color: var(--gold-light);
+    padding: 9px 13px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    width: 100%;
+    line-height: 1.5;
+  }
+
+  .group { margin-bottom: 11px; }
+  .group-label { display: block; font-size: 12px; font-weight: 700; color: #cbd5e1; margin-bottom: 5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    background: #090e1a;
+    color: #e2e8f0;
+    border: 1px solid var(--border-soft);
+    border-radius: 9px;
+    padding: 6px 12px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .chip:hover { border-color: var(--gold); color: var(--gold-light); }
+  .chip.active {
+    background: linear-gradient(135deg, var(--gold), #b8891e);
+    border-color: var(--gold-light);
+    color: #070b14;
+    font-weight: 800;
+  }
+
+  .num-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  @media (max-width: 520px) { .num-grid { grid-template-columns: repeat(2, 1fr); } }
+  .num-grid label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; font-weight: 700; }
+
+  .installment-box {
+    background: rgba(16, 185, 129, 0.08);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 11px;
+    display: none;
+  }
+
+  .result-card {
+    margin-top: 18px;
+    background: linear-gradient(145deg, rgba(15, 23, 42, 0.96), rgba(6, 78, 59, 0.36));
+    border: 1px solid var(--gold);
+    border-radius: 20px;
+    padding: 20px;
+    display: none;
+    box-shadow: 0 24px 50px rgba(0, 0, 0, 0.5);
+  }
+  .result-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-top: 14px;
+  }
+  @media (max-width: 900px) { .result-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 540px) { .result-grid { grid-template-columns: 1fr; } }
+  .stat-box {
+    background: rgba(7, 11, 20, 0.7);
+    border: 1px solid var(--border-soft);
+    border-radius: 14px;
+    padding: 13px;
+  }
+  .stat-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .stat-val { font-size: 18px; font-weight: 800; color: #4ade80; }
+  .stat-val.gold { color: var(--gold-light); }
+  .stat-val.blue { color: #60a5fa; }
+
+  .rates-panel {
+    margin-top: 12px;
+    display: none;
+    border-top: 1px solid var(--border-soft);
+    padding-top: 12px;
+  }
+  .rates-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+  /* Marketplace / Posts */
+  .market-layout {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 980px) { .market-layout { grid-template-columns: 1fr; } }
+
+  .post-card {
+    background: rgba(9, 14, 26, 0.85);
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 12px;
+    transition: border-color 0.2s;
+  }
+  .post-card:hover { border-color: var(--gold); }
+  .post-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .badge {
+    padding: 4px 10px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .badge-sell { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+  .badge-rent { background: rgba(59, 130, 246, 0.18); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.4); }
+  .badge-want { background: rgba(212, 175, 55, 0.18); color: var(--gold-light); border: 1px solid rgba(212, 175, 55, 0.4); }
+  .post-price { font-size: 17px; font-weight: 800; color: #4ade80; }
+  .post-meta { font-size: 12px; color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+
+  .account-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    color: #a7f3d0;
+    padding: 6px 12px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(6px);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 2000;
+    padding: 16px;
+  }
+  .modal-card {
+    background: #0f172a;
+    border: 1px solid var(--gold);
+    border-radius: 18px;
+    padding: 22px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.7);
+  }
+
+  .badge-verified {
+    background: rgba(16, 185, 129, 0.22);
+    color: #6ee7b7;
+    border: 1px solid #10b981;
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .badge-unverified {
+    background: rgba(245, 158, 11, 0.16);
+    color: #fcd34d;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .otp-sms-banner {
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px dashed #10b981;
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin: 10px 0;
+    font-size: 12px;
+    color: #a7f3d0;
+    line-height: 1.6;
+  }
+  .otp-code-display {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 5px;
+    color: #f3d06b;
+    display: inline-block;
+    margin: 0 6px;
+  }
+
+
+  .virtual-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(59, 130, 246, 0.16);
+    color: #93c5fd;
+    border: 1px solid rgba(59, 130, 246, 0.45);
+    padding: 2px 9px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 800;
+    font-family: monospace;
+  }
+  .deal-log-card {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    font-size: 12px;
+  }
+
+
+  .brand-tag-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(212, 175, 55, 0.14);
+    border: 1px solid var(--gold);
+    color: var(--gold-light);
+    padding: 4px 10px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .plans-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .plan-card {
+    background: rgba(9, 14, 26, 0.9);
+    border: 1px solid var(--border-soft);
+    border-radius: 15px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .plan-card.active-plan {
+    border-color: var(--emerald);
+    box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.45);
+  }
+  .chat-box {
+    background: #060a13;
+    border: 1px solid var(--border-soft);
+    border-radius: 14px;
+    padding: 12px;
+    height: 230px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .chat-msg {
+    max-width: 82%;
+    padding: 8px 12px;
+    border-radius: 12px;
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .chat-msg.me {
+    align-self: flex-start;
+    background: rgba(16, 185, 129, 0.22);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    color: #ecfdf5;
+  }
+  .chat-msg.them {
+    align-self: flex-end;
+    background: rgba(59, 130, 246, 0.20);
+    border: 1px solid rgba(59, 130, 246, 0.45);
+    color: #eff6ff;
+  }
+  .call-overlay {
+    background: linear-gradient(145deg, #0b132b, #064e3b);
+    border: 1px solid var(--gold);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+    display: none;
+    text-align: center;
+  }
+
+  @media print {
+    body.print-receipt > *:not(#receiptModal) { display: none !important; }
+    body.print-receipt #receiptModal { position: static !important; display: block !important; background: #fff !important; }
+    body.print-receipt .modal-card { box-shadow: none !important; border: 0 !important; max-width: 100% !important; }
+    body.print-receipt .receipt-actions { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header class="topbar">
+    <div class="brand">
+      <h1 data-i18n="appTitle">التقييم العقاري العالمي الفاخر والسوق</h1>
+      <p><span class="brand-tag-pill" id="brandNameBadge">ميجولات العقارية • Migolat</span> <span data-i18n="appSub">تسعير محلي عالمي (2020–2040) • كاش وتقسيط وإيجار • منشورات العقارات</span></p>
+    </div>
+    <div class="controls-bar">
+      <div id="userArea">
+        <button type="button" class="btn btn-gold" onclick="openAuthModal()" data-i18n="loginBtn">تسجيل / إنشاء حساب</button>
+      </div>
+      <select id="currencySelect" class="lux-select" onchange="changeCurrency(this.value)" title="Currency">
+        <option value="EGP">EGP — جنيه مصري (ج.م)</option>
+        <option value="USD">USD — US Dollar ($)</option>
+        <option value="EUR">EUR — Euro (€)</option>
+        <option value="GBP">GBP — British Pound (£)</option>
+        <option value="SAR">SAR — ريال سعودي (ر.س)</option>
+        <option value="AED">AED — درهم إماراتي (د.إ)</option>
+        <option value="QAR">QAR — ريال قطري (ر.ق)</option>
+        <option value="KWD">KWD — دينار كويتي (د.ك)</option>
+        <option value="BHD">BHD — دينار بحريني (د.ب)</option>
+        <option value="OMR">OMR — ريال عماني (ر.ع)</option>
+        <option value="JOD">JOD — دينار أردني (د.أ)</option>
+        <option value="MAD">MAD — درهم مغربي (د.م)</option>
+        <option value="TND">TND — دينار تونسي (د.ت)</option>
+        <option value="DZD">DZD — دينار جزائري (د.ج)</option>
+        <option value="LYD">LYD — دينار ليبي (د.ل)</option>
+        <option value="SDG">SDG — جنيه سوداني (ج.س)</option>
+        <option value="TRY">TRY — ليرة تركية (₺)</option>
+        <option value="CAD">CAD — Canadian Dollar (C$)</option>
+        <option value="AUD">AUD — Australian Dollar (A$)</option>
+        <option value="NZD">NZD — New Zealand Dollar (NZ$)</option>
+        <option value="CHF">CHF — Swiss Franc (CHF)</option>
+        <option value="JPY">JPY — Japanese Yen (¥)</option>
+        <option value="CNY">CNY — Chinese Yuan (¥)</option>
+        <option value="HKD">HKD — Hong Kong Dollar (HK$)</option>
+        <option value="SGD">SGD — Singapore Dollar (S$)</option>
+        <option value="KRW">KRW — South Korean Won (₩)</option>
+        <option value="INR">INR — Indian Rupee (₹)</option>
+        <option value="PKR">PKR — Pakistani Rupee (₨)</option>
+        <option value="BDT">BDT — Bangladeshi Taka (৳)</option>
+        <option value="IDR">IDR — Indonesian Rupiah (Rp)</option>
+        <option value="MYR">MYR — Malaysian Ringgit (RM)</option>
+        <option value="THB">THB — Thai Baht (฿)</option>
+        <option value="VND">VND — Vietnamese Dong (₫)</option>
+        <option value="PHP">PHP — Philippine Peso (₱)</option>
+        <option value="RUB">RUB — Russian Ruble (₽)</option>
+        <option value="PLN">PLN — Polish Zloty (zł)</option>
+        <option value="CZK">CZK — Czech Koruna (Kč)</option>
+        <option value="HUF">HUF — Hungarian Forint (Ft)</option>
+        <option value="RON">RON — Romanian Leu (lei)</option>
+        <option value="SEK">SEK — Swedish Krona (kr)</option>
+        <option value="NOK">NOK — Norwegian Krone (kr)</option>
+        <option value="DKK">DKK — Danish Krone (kr)</option>
+        <option value="UAH">UAH — Ukrainian Hryvnia (₴)</option>
+        <option value="BRL">BRL — Brazilian Real (R$)</option>
+        <option value="MXN">MXN — Mexican Peso (MX$)</option>
+        <option value="ARS">ARS — Argentine Peso (AR$)</option>
+        <option value="CLP">CLP — Chilean Peso (CL$)</option>
+        <option value="COP">COP — Colombian Peso (CO$)</option>
+        <option value="PEN">PEN — Peruvian Sol (S/)</option>
+        <option value="ZAR">ZAR — South African Rand (R)</option>
+        <option value="NGN">NGN — Nigerian Naira (₦)</option>
+        <option value="KES">KES — Kenyan Shilling (KSh)</option>
+        <option value="GHS">GHS — Ghanaian Cedi (₵)</option>
+        <option value="ETB">ETB — Ethiopian Birr (Br)</option>
+        <option value="MGA">MGA — Malagasy Ariary (Ar)</option>
+      </select>
+
+      <select id="langSelect" class="lux-select" onchange="changeLanguage(this.value)" title="Language (32 Languages)">
+        <option value="ar">العربية (AR)</option>
+        <option value="en">English (EN)</option>
+        <option value="fr">Français (FR)</option>
+        <option value="es">Español (ES)</option>
+        <option value="de">Deutsch (DE)</option>
+        <option value="it">Italiano (IT)</option>
+        <option value="pt">Português (PT)</option>
+        <option value="ru">Русский (RU)</option>
+        <option value="zh">中文 (ZH)</option>
+        <option value="ja">日本語 (JA)</option>
+        <option value="ko">한국어 (KO)</option>
+        <option value="tr">Türkçe (TR)</option>
+        <option value="hi">हिन्दी (HI)</option>
+        <option value="ur">اردو (UR)</option>
+        <option value="fa">فارسی (FA)</option>
+        <option value="id">Bahasa Indonesia (ID)</option>
+        <option value="ms">Bahasa Melayu (MS)</option>
+        <option value="nl">Nederlands (NL)</option>
+        <option value="pl">Polski (PL)</option>
+        <option value="sv">Svenska (SV)</option>
+        <option value="no">Norsk (NO)</option>
+        <option value="da">Dansk (DA)</option>
+        <option value="fi">Suomi (FI)</option>
+        <option value="el">Ελληνικά (EL)</option>
+        <option value="uk">Українська (UK)</option>
+        <option value="ro">Română (RO)</option>
+        <option value="cs">Čeština (CS)</option>
+        <option value="hu">Magyar (HU)</option>
+        <option value="th">ไทย (TH)</option>
+        <option value="vi">Tiếng Việt (VI)</option>
+        <option value="sw">Kiswahili (SW)</option>
+        <option value="bn">বাংলা (BN)</option>
+      </select>
+
+      <button type="button" class="btn btn-ghost" onclick="toggleCalibration()" data-i18n="calibBtn">معايرة السوق</button>
+    </div>
+  </header>
+
+  <nav class="nav-tabs">
+    <button type="button" class="tab-btn active" id="tabBtnVal" onclick="switchTab('valuation')" data-i18n="tabVal">تقييم العقار والخريطة (شراء / إيجار)</button>
+    <button type="button" class="tab-btn" id="tabBtnMarket" onclick="switchTab('marketplace')" data-i18n="tabMarket">المنشورات والسوق العقاري (عرض وطلب)</button>
+    <button type="button" class="tab-btn" id="tabBtnPlans" onclick="switchTab('plans')">الباقات ومجموعات المكاتب</button>
+    <button type="button" class="tab-btn" id="tabBtnSync" onclick="switchTab('sync')">مهمة التجميع اليومي</button>
+  </nav>
+
+  <div id="subGlobalBanner" style="display:none;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.55);color:#fde68a;border-radius:12px;padding:9px 12px;margin:8px 0;font-size:13px;">
+    <span id="subGlobalText"></span>
+    <button type="button" class="btn btn-gold" style="padding:5px 12px;font-size:12px;" onclick="switchTab('plans')">الباقات</button>
+  </div>
+
+  <!-- TAB 1: VALUATION -->
+  <div id="tab-valuation" class="tab-pane active">
+    <div class="main-grid">
+      <section class="glass-card">
+        <div class="card-header">
+          <h2 class="card-title" data-i18n="mapTitle">١. خريطة العالم التفاعلية (انقر لتحديد أي مكان)</h2>
+          <select id="layerSwitch" class="lux-select" onchange="switchLayer()">
+            <option value="carto">CARTO Voyager</option>
+            <option value="osm">OpenStreetMap</option>
+            <option value="esri">Esri Street</option>
+            <option value="satellite">Esri Satellite</option>
+          </select>
+        </div>
+
+        <div class="search-wrap">
+          <div class="search-row">
+            <input id="placeSearch" type="text" autocomplete="off"
+                   data-i18n-ph="searchPlaceholder"
+                   placeholder="اكتب اسم أي دولة أو مدينة أو حي في العالم..."
+                   oninput="handleSearchInput()"
+                   onkeydown="handleSearchKey(event)" />
+            <button type="button" class="btn btn-gold" onclick="searchPlaceByName()" data-i18n="searchBtn">بحث</button>
+          </div>
+          <div id="suggestionsBox" class="suggestions-box"></div>
+        </div>
+
+        <div class="map-toolbar-row">
+          <button type="button" class="btn btn-ghost" onclick="useCurrentGpsLocation()" data-i18n="gpsBtn">موقعي الحالي (GPS)</button>
+          <button type="button" class="btn btn-ghost" onclick="locateByIpAddress()">موقعي بالشبكة (IP)</button>
+          <button type="button" class="btn btn-ghost" onclick="centerOnRedPin()" data-i18n="centerBtn">توسيط على النقطة</button>
+        </div>
+
+                <div id="inAppMapNotice" style="display:none;background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.5);color:#fde68a;border-radius:11px;padding:9px 12px;font-size:12px;margin-bottom:10px;line-height:1.6;">
+          ⚠️ <strong>ملاحظة لو فتحت الملف من واتساب:</strong> عارض الملفات الداخلي في واتساب بيمنع تحميل الخرايط. اضغط على <strong>النقاط الثلاث (⋮)</strong> فوق واختر <strong>فتح باستخدام Chrome</strong> عشان الخريطة تظهر وتشتغل كاملة.
+        </div>
+        <div class="map-frame-wrap">
+          <div id="map"></div>
+          <div class="map-badge-overlay" id="zoomReadout">الزوم: 13</div>
+        </div>
+
+        <div class="coord-bar">
+          <input id="coordText" type="text" data-i18n-ph="coordPlaceholder" placeholder="أو الصق إحداثيات / رابط جوجل ماب..." />
+          <button type="button" class="btn btn-gold" onclick="applyManualCoords()" data-i18n="pinBtn">تثبيت النقطة</button>
+        </div>
+        <div class="status-pill" id="pinStatus">30.296400, 31.741900 — مصر (العاشر من رمضان)</div>
+
+        <div class="rates-panel" id="calibPanel">
+          <div class="group-label" data-i18n="calibLabel">معامل معايرة السوق (افتراضي 1.00)</div>
+          <div class="rates-row">
+            <input id="calibInput" type="number" step="0.05" min="0.2" max="10" value="1.00" style="max-width:140px;" />
+            <button type="button" class="btn btn-gold" onclick="saveCalibration()" data-i18n="saveBtn">حفظ</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="glass-card">
+        <div class="card-header">
+          <h2 class="card-title" data-i18n="detailsTitle">٢. مواصفات العقار ونظام السداد</h2>
+        </div>
+
+        <div class="group" data-field="deal_type">
+          <span class="group-label" data-i18n="dealLabel">نوع المعاملة</span>
+          <div class="chips">
+            <button type="button" class="chip active" data-val="sale" data-i18n="optSale">شراء / تمليك</button>
+            <button type="button" class="chip" data-val="rent" data-i18n="optRent">إيجار (شهري / سنوي)</button>
+          </div>
+        </div>
+
+        <div class="group" data-field="payment_mode" id="paymentModeGroup">
+          <span class="group-label" data-i18n="payLabel">نظام السداد</span>
+          <div class="chips">
+            <button type="button" class="chip active" data-val="cash" data-i18n="optCash">كاش (فوري)</button>
+            <button type="button" class="chip" data-val="installment" data-i18n="optInst">تقسيط</button>
+          </div>
+        </div>
+
+        <div class="installment-box" id="installmentBox">
+          <div class="num-grid" style="grid-template-columns: repeat(2, 1fr); margin-bottom:0;">
+            <div>
+              <label data-i18n="downPayLabel">المقدم (%)</label>
+              <input id="down_payment_pct" type="number" value="20" min="0" max="90">
+            </div>
+            <div>
+              <label data-i18n="instYearsLabel">سنوات التقسيط</label>
+              <input id="installment_years" type="number" value="5" min="1" max="25">
+            </div>
+          </div>
+        </div>
+
+        <div class="installment-box" id="rentalDurationBox" style="background: rgba(59, 130, 246, 0.09); border-color: rgba(59, 130, 246, 0.4);">
+          <div class="num-grid" style="grid-template-columns: repeat(2, 1fr); margin-bottom:0;">
+            <div>
+              <label>مدة الإيجار (بالشهور)</label>
+              <input id="rental_months" type="number" value="12" min="1" max="120">
+            </div>
+            <div>
+              <label>توضيح المدة</label>
+              <input id="rental_months_hint" type="text" readonly value="12 شهر = 1 سنة" style="opacity:0.85; cursor:default;">
+            </div>
+          </div>
+        </div>
+
+        <div class="group" data-field="environment_type">
+          <span class="group-label" data-i18n="envLabel">طبيعة المنطقة</span>
+          <div class="chips">
+            <button type="button" class="chip active" data-val="urban" data-i18n="optUrban">حضرية</button>
+            <button type="button" class="chip" data-val="desert_new_city" data-i18n="optNewCity">مدينة جديدة</button>
+            <button type="button" class="chip" data-val="rural" data-i18n="optRural">ريفية</button>
+          </div>
+        </div>
+
+        <div class="group" data-field="property_type">
+          <span class="group-label" data-i18n="typeLabel">نوع العقار</span>
+          <div class="chips">
+            <button type="button" class="chip active" data-val="apartment" data-i18n="optApt">شقة</button>
+            <button type="button" class="chip" data-val="house" data-i18n="optHouse">منزل / فيلا</button>
+            <button type="button" class="chip" data-val="land" data-i18n="optLand">أرض فاضية (فضاء)</button>
+          </div>
+        </div>
+
+        <div class="num-grid">
+          <div><label data-i18n="areaLabel">المساحة (م²)</label><input id="area_sqm" type="number" value="120" min="10"></div>
+          <div><label data-i18n="roomsLabel">غرف النوم</label><input id="rooms" type="number" value="3" min="1"></div>
+          <div><label data-i18n="bathsLabel">الحمامات</label><input id="bathrooms" type="number" value="2" min="1"></div>
+          <div><label data-i18n="floorLabel">الدور</label><input id="floor" type="number" value="3" min="0"></div>
+          <div><label data-i18n="totalFloorsLabel">إجمالي الأدوار</label><input id="total_floors" type="number" value="6" min="1"></div>
+          <div><label data-i18n="ageLabel">عمر المبنى</label><input id="building_age_years" type="number" value="5" min="0"></div>
+        </div>
+
+        <div class="group">
+          <label class="group-label" data-i18n="yearLabel">سنة التقييم (2020 حتى 2040)</label>
+          <select id="valuation_year" class="lux-select" style="width:100%; max-width:none;">
+          </select>
+        </div>
+
+        <div class="group" data-field="finishing">
+          <span class="group-label" data-i18n="finishLabel">التشطيب</span>
+          <div class="chips">
+            <button type="button" class="chip" data-val="unfinished" data-i18n="optUnfin">على الطوب</button>
+            <button type="button" class="chip" data-val="semi_finished" data-i18n="optSemi">نصف تشطيب</button>
+            <button type="button" class="chip active" data-val="finished" data-i18n="optFin">تشطيب كامل</button>
+            <button type="button" class="chip" data-val="super_lux" data-i18n="optLux">سوبر لوكس</button>
+          </div>
+        </div>
+
+        <div class="group" data-field="nearby_services">
+          <span class="group-label" data-i18n="servLabel">الخدمات القريبة</span>
+          <div class="chips">
+            <button type="button" class="chip" data-val="low" data-i18n="optLow">منخفضة</button>
+            <button type="button" class="chip active" data-val="medium" data-i18n="optMed">متوسطة</button>
+            <button type="button" class="chip" data-val="high" data-i18n="optHigh">مرتفعة</button>
+          </div>
+        </div>
+
+        <div class="group" data-field="has_elevator">
+          <span class="group-label" data-i18n="elevLabel">أسانسير</span>
+          <div class="chips">
+            <button type="button" class="chip active" data-val="true" data-i18n="optYes">نعم</button>
+            <button type="button" class="chip" data-val="false" data-i18n="optNo">لا</button>
+          </div>
+        </div>
+
+        <div class="group" data-field="utilities_gas_water">
+          <span class="group-label">المرافق الأساسية (غاز / مياه / كهرباء)</span>
+          <div class="chips">
+            <button type="button" class="chip active" data-val="full">غاز + مياه + كهرباء</button>
+            <button type="button" class="chip" data-val="water_elec">مياه + كهرباء فقط</button>
+            <button type="button" class="chip" data-val="basic">عدادات مؤقتة / ناقصة</button>
+          </div>
+        </div>
+
+        <div class="group" id="directServicesGroup">
+          <span class="group-label">الخدمات المباشرة القريبة (تؤثر على السعر والإيجار)</span>
+          <div class="chips">
+            <button type="button" class="chip active" data-service="hospital">🏥 مستشفى</button>
+            <button type="button" class="chip active" data-service="school">🏫 مدرسة</button>
+            <button type="button" class="chip active" data-service="supermarket">🛒 سوبر ماركت</button>
+            <button type="button" class="chip" data-service="metro_transit">🚌 مواصلات مباشرة</button>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-emerald" onclick="requestValuation()" data-i18n="calcBtn">احسب السعر التقديري الآن</button>
+      </section>
+    </div>
+
+    <section class="result-card" id="resultCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+          <div style="font-size:15px;color:var(--gold-light);font-weight:800;" id="resLocation"></div>
+          <div style="font-size:12px;color:var(--muted);" id="resCoords"></div>
+          <div style="font-size:11px;color:#6ee7b7;margin-top:4px;font-weight:700;" id="resAiLearning">🤖 الذكاء الاصطناعي: جاهز للتعلّم من أسعار السوق</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-ghost" onclick="prefillPostFromValuation()" data-i18n="publishFromVal">انشر هذا التقييم في السوق</button>
+          <a id="resMapLink" href="#" target="_blank" class="btn btn-gold" style="text-decoration:none;" data-i18n="openGmaps">خرائط جوجل</a>
+        </div>
+      </div>
+
+      <div class="result-grid">
+        <div class="stat-box">
+          <div class="stat-label" id="resMainLabel">السعر التقديري</div>
+          <div class="stat-val" id="resEstPrice"></div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label" id="resSecondLabel">النطاق السعري المتوقع</div>
+          <div class="stat-val gold" id="resRangePrice"></div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label" id="resThirdLabel">سعر المتر الفعلي</div>
+          <div class="stat-val" id="resSqmPrice"></div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label" id="resFourthLabel">الإيجار الشهري المتوقع</div>
+          <div class="stat-val blue" id="resRentEst"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- TAB 2: MARKETPLACE & POSTS -->
+  <div id="tab-marketplace" class="tab-pane">
+    <div class="market-layout">
+      <section class="glass-card">
+        <h2 class="card-title" style="margin-bottom:12px;" data-i18n="addPostTitle">إضافة منشور جديد (بيع / إيجار / طلب)</h2>
+        <div id="authRequiredNote" class="status-pill" style="margin-bottom:12px; display:none;">
+          سجّل حسابك أولاً لإضافة منشور باسمك.
+        </div>
+        <div class="group">
+          <label class="group-label" data-i18n="postTypeLabel">نوع المنشور</label>
+          <select id="postType" class="lux-select" style="width:100%; max-width:none;">
+            <option value="sell" data-i18n="pSell">عرض شقة للبيع (كاش / تقسيط)</option>
+            <option value="rent" data-i18n="pRent">عرض شقة للإيجار</option>
+            <option value="want_buy" data-i18n="pWantBuy">أنا عايز أشتري (طلب)</option>
+            <option value="want_rent" data-i18n="pWantRent">أنا عايز أستأجر (طلب)</option>
+          </select>
+        </div>
+        <div class="group">
+          <label class="group-label" data-i18n="postTitleLabel">عنوان المنشور</label>
+          <input id="postTitle" type="text" placeholder="مثال: شقة 120م سوبر لوكس بالحي الـ 11" />
+        </div>
+        <div class="group">
+          <label class="group-label" data-i18n="postLocLabel">الدولة / المدينة / الحي</label>
+          <input id="postLocation" type="text" placeholder="مثال: مصر - العاشر من رمضان" />
+        </div>
+        <div class="num-grid" style="grid-template-columns: repeat(2, 1fr);">
+          <div>
+            <label data-i18n="postPriceLabel">السعر / الميزانية</label>
+            <input id="postPrice" type="number" placeholder="1800000" />
+          </div>
+          <div>
+            <label data-i18n="postAreaLabel">المساحة (م²)</label>
+            <input id="postArea" type="number" placeholder="120" />
+          </div>
+        </div>
+        <div class="group">
+          <label class="group-label" data-i18n="postPayLabel">الدفع</label>
+          <select id="postPayment" class="lux-select" style="width:100%; max-width:none;">
+            <option value="كاش">كاش (Cash)</option>
+            <option value="تقسيط">تقسيط (Installment)</option>
+            <option value="إيجار شهري">إيجار شهري (Monthly Rent)</option>
+          </select>
+        </div>
+        <div class="group">
+          <label class="group-label" data-i18n="postContactLabel">رقم التواصل / واتساب</label>
+          <input id="postContact" type="text" placeholder="010xxxxxxxx" />
+        </div>
+        <div class="group">
+          <label class="group-label" data-i18n="postDescLabel">التفاصيل</label>
+          <textarea id="postDesc" rows="3" placeholder="اكتب مواصفات الشقة أو ما تبحث عنه..."></textarea>
+        </div>
+        <button type="button" class="btn btn-emerald" onclick="publishPost()" data-i18n="publishBtn">نشر الآن</button>
+      </section>
+
+      <section class="glass-card">
+        <div class="card-header">
+          <h2 class="card-title" data-i18n="feedTitle">جميع المنشورات (العروض والطلبات)</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <select id="filterPostType" class="lux-select" onchange="renderPosts()">
+              <option value="all">الكل (All)</option>
+              <option value="sell">للبيع فقط</option>
+              <option value="rent">للإيجار فقط</option>
+              <option value="want">الطلبات فقط (أنا عايز)</option>
+            </select>
+            <input id="filterPostSearch" type="text" placeholder="ابحث في المنشورات أو المدينة..." style="width:210px;" oninput="renderPosts()" />
+          </div>
+        </div>
+        <div id="postsList"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+
+  <!-- TAB 3: PLANS & ISOLATED OFFICE GROUPS -->
+  <div id="tab-plans" class="tab-pane">
+    <div class="main-grid">
+      <section class="glass-card">
+        <div class="card-header">
+          <h2 class="card-title">💎 باقات الاشتراك والاستخدام المجاني</h2>
+          <span class="status-pill" id="usageQuotaBadge" style="width:auto;padding:5px 11px;">الاستخدام المجاني المتبقي: 2 / 2</span>
+        </div>
+        <div class="plans-grid" id="plansGrid"></div>
+        <div id="subExtras"></div>
+
+        <div style="margin-top:16px;border-top:1px solid var(--border-soft);padding-top:14px;">
+          <h3 class="card-title" style="margin-bottom:8px;">🏷️ اسم العلامة التجارية للمنصة (للبحث والظهور)</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input id="customBrandInput" type="text" value="ميجولات العقارية" placeholder="مثال: ميجولات العقارية" style="flex:1;min-width:200px;" />
+            <button type="button" class="btn btn-gold" onclick="saveBrandName()">حفظ اسم المنصة</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="glass-card">
+        <h2 class="card-title" style="margin-bottom:10px;">🏢 مجموعات المكاتب العقارية (مساحة معزولة)</h2>
+        <p style="color:var(--muted);font-size:12.5px;margin-top:0;line-height:1.6;">
+          أي مكتب عقاري يسجل باسمه وكود الدخول يفتح مساحة خاصة معزولة عن السوق العام، وكل الموظفين بنفس اسم المكتب يشتغلوا مع بعض.
+        </p>
+        <div class="group">
+          <label class="group-label">اسم المكتب العقاري</label>
+          <input id="officeNameInput" type="text" placeholder="مثال: مكتب النخبة العقاري" />
+        </div>
+        <div class="group">
+          <label class="group-label">كود المجموعة / الدخول المشترك</label>
+          <input id="officeCodeInput" type="text" placeholder="مثال: ELITE-10TH" />
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-gold" style="flex:1;" onclick="createOrJoinOfficeGroup()">إنشاء / دخول مجموعة المكتب</button>
+          <button type="button" class="btn btn-ghost" onclick="leaveOfficeGroup()">خروج للمساحة العامة</button>
+        </div>
+        <div id="officeStatusBox" class="status-pill" style="margin-top:12px;">أنت الآن على الحساب الفردي (السوق العام).</div>
+      </section>
+    </div>
+  </div>
+
+
+  <!-- TAB 4: DAILY LEAD SYNC TASK -->
+  <div id="tab-sync" class="tab-pane">
+    <div class="main-grid">
+      <section class="glass-card">
+        <div class="card-header">
+          <h2 class="card-title">⚙️ مهمة التجميع والتصنيف اليومي (Daily Lead Task)</h2>
+          <button type="button" class="btn btn-gold" onclick="runDailySyncTask()">▶ تشغيل المهمة الآن</button>
+        </div>
+        <p style="color:var(--muted);font-size:12.5px;margin-top:0;line-height:1.6;">
+          يستقبل مخرجات سكريبت <code>daily_lead_sync.py</code> (ملف JSON) أو اللصق السريع، يصنّف الإعلانات تلقائياً (بيع / إيجار / مطلوب شراء / مطلوب إيجار)، يستخرج رقم التواصل، ويمنع التكرار.
+        </p>
+
+        <div class="group">
+          <label class="group-label">استيراد ملف مخرجات المهمة اليومية (synced_posts.json)</label>
+          <input type="file" id="syncJsonFile" accept=".json" onchange="importSyncedJsonFile(event)" />
+        </div>
+
+        <div class="group">
+          <label class="group-label">لصق سريع لنصوص إعلانات (كل سطر إعلان برقم التواصل)</label>
+          <textarea id="smartPasteInput" rows="5" placeholder="مثال: شقة 120م للبيع بالعاشر من رمضان 1900000 جنيه 01012345678
+عايز أستأجر شقة 100م في التجمع الخامس ميزانية 16000 01199887766"></textarea>
+        </div>
+        <button type="button" class="btn btn-emerald" onclick="parseAndImportSmartPaste()">تحليل وتوزيع الإعلانات في أقسامها ✓</button>
+      </section>
+
+      <section class="glass-card">
+        <h2 class="card-title" style="margin-bottom:10px;">📋 سجل المهام اليومية ومنع التكرار</h2>
+        <div id="syncStatusPill" class="status-pill" style="margin-bottom:10px;">الحالة: جاهز — لم يتم تشغيل مهمة اليوم بعد.</div>
+        <div id="syncLogsList" style="max-height:320px;overflow-y:auto;"></div>
+      </section>
+    </div>
+  </div>
+
+<!-- AUTH MODAL WITH OTP VERIFICATION -->
+<div class="modal-backdrop" id="authModal">
+  <div class="modal-card">
+    <h2 class="card-title" style="margin-bottom:12px;">حسابك الشخصي</h2>
+
+    <!-- Step 1: Enter Details -->
+    <div id="authStep1">
+      <div style="display:flex;gap:6px;margin-bottom:10px;">
+        <button type="button" id="authTabReg" class="btn btn-gold" style="flex:1;margin-top:0;" onclick="setAuthMode('register')">حساب جديد</button>
+        <button type="button" id="authTabLogin" class="btn btn-ghost" style="flex:1;margin-top:0;" onclick="setAuthMode('login')">دخول</button>
+      </div>
+      <div class="group" id="authNameGroup">
+        <label class="group-label" data-i18n="nameLabel">الاسم الكامل</label>
+        <input id="authName" type="text" placeholder="مثال: مهندس عمر" />
+      </div>
+      <div class="group">
+        <label class="group-label">رقم الموبايل (11 رقم)</label>
+        <input id="authEmail" type="text" placeholder="مثال: 010xxxxxxxx" />
+      </div>
+      <div class="group">
+        <label class="group-label" data-i18n="passLabel">كلمة المرور</label>
+        <input id="authPass" type="password" placeholder="••••••" />
+      </div>
+      <div style="display:flex; gap:8px; margin-top:14px;">
+        <button type="button" id="authSubmitBtn" class="btn btn-gold" style="flex:1;" onclick="submitAuth()">إنشاء الحساب</button>
+        <button type="button" class="btn btn-ghost" onclick="closeAuthModal()">إلغاء</button>
+      </div>
+    </div>
+
+    <!-- Step 2: Enter OTP Code -->
+    <div id="authStep2" style="display:none;">
+      <div class="otp-sms-banner">
+        <strong>📱 محاكاة رسالة SMS (بدون سيرفر):</strong><br/>
+        تم إرسال كود التحقق إلى الرقم <strong id="otpTargetPhone"></strong><br/>
+        كود التوثيق الخاص بك هو: <span class="otp-code-display" id="otpPreviewCode">------</span>
+      </div>
+      <div class="group">
+        <label class="group-label">أدخل كود التحقق المكون من 6 أرقام</label>
+        <input id="otpInput" type="text" maxlength="6" placeholder="أدخل الـ 6 أرقام هنا" style="text-align:center; font-size:18px; letter-spacing:4px; font-weight:800;" />
+      </div>
+      <div style="display:flex; gap:8px; margin-top:14px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-emerald" style="margin-top:0; flex:1;" onclick="verifyOtpAndLogin()">تأكيد الكود وتوثيق الحساب ✓</button>
+        <button type="button" class="btn btn-ghost" onclick="resendOtpCode()">إعادة الإرسال</button>
+        <button type="button" class="btn btn-ghost" onclick="backToAuthStep1()">تغيير الرقم</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+
+  const rentalMonthsInput = document.getElementById("rental_months");
+  if (rentalMonthsInput) {
+    rentalMonthsInput.addEventListener("input", () => {
+      const m = Math.max(1, parseInt(rentalMonthsInput.value, 10) || 1);
+      const yrs = (m / 12).toFixed(1).replace(/\.0$/, "");
+      document.getElementById("rental_months_hint").value = `${m} شهر (${yrs} سنة)`;
+    });
+  }
+
+  // Populate Valuation Years 2020 - 2040
+  const yearSel = document.getElementById("valuation_year");
+  for (let y = 2020; y <= 2040; y++) {
+    const opt = document.createElement("option");
+    opt.value = String(y);
+    opt.textContent = y === 2026 ? `${y} (السنة الحالية)` : (y > 2026 ? `${y} (توقع)` : `${y} (تاريخي)`);
+    if (y === 2026) opt.selected = true;
+    yearSel.appendChild(opt);
+  }
+
+  // 55 Currencies relative to USD
+  const USD_PER_CURRENCY = {
+    USD: 1.0, EGP: 49.5, EUR: 0.92, GBP: 0.78, CAD: 1.39, LYD: 4.85, SDG: 601.0, MGA: 4620.0,
+    SAR: 3.75, AED: 3.6725, QAR: 3.64, KWD: 0.307, BHD: 0.376, OMR: 0.385, JOD: 0.709,
+    MAD: 10.0, TND: 3.12, DZD: 134.0, TRY: 34.6, CHF: 0.88, AUD: 1.53, NZD: 1.68,
+    JPY: 153.5, CNY: 7.22, HKD: 7.78, SGD: 1.34, KRW: 1390.0, INR: 84.5, PKR: 278.0,
+    BDT: 119.5, IDR: 15900.0, MYR: 4.45, THB: 34.6, VND: 25400.0, PHP: 58.6, RUB: 101.0,
+    PLN: 4.02, CZK: 23.3, HUF: 375.0, RON: 4.58, SEK: 10.6, NOK: 10.9, DKK: 6.86,
+    UAH: 41.4, BRL: 5.85, MXN: 20.3, ARS: 1015.0, CLP: 970.0, COP: 4330.0, PEN: 3.72,
+    ZAR: 18.1, NGN: 1650.0, KES: 129.0, GHS: 15.8, ETB: 121.0
+  };
+
+  const CURRENCY_SYMBOLS = {
+    EGP: "ج.م", USD: "$", EUR: "€", GBP: "£", CAD: "C$", LYD: "د.ل", SDG: "ج.س", MGA: "Ar",
+    SAR: "ر.س", AED: "د.إ", QAR: "ر.ق", KWD: "د.ك", BHD: "د.ب", OMR: "ر.ع", JOD: "د.أ",
+    MAD: "د.م", TND: "د.ت", DZD: "د.ج", TRY: "₺", CHF: "CHF", AUD: "A$", NZD: "NZ$",
+    JPY: "¥", CNY: "¥", HKD: "HK$", SGD: "S$", KRW: "₩", INR: "₹", PKR: "₨", BDT: "৳",
+    IDR: "Rp", MYR: "RM", THB: "฿", VND: "₫", PHP: "₱", RUB: "₽", PLN: "zł", CZK: "Kč",
+    HUF: "Ft", RON: "lei", SEK: "kr", NOK: "kr", DKK: "kr", UAH: "₴", BRL: "R$", MXN: "MX$",
+    ARS: "AR$", CLP: "CL$", COP: "CO$", PEN: "S/", ZAR: "R", NGN: "₦", KES: "KSh", GHS: "₵", ETB: "Br"
+  };
+
+  // Global Country Pricing Database (with annualGrowth + annualRentYield)
+  const COUNTRY_LOCAL_SQM_RATES = [
+    { keys: ["مصر", "egypt", "القاهره", "cairo", "الجيزه", "giza", "الاسكندريه", "alexandria", "العاشر", "التجمع", "الزمالك", "المعادي", "زايد", "اكتوبر", "الزقازيق", "المنصوره", "مدينتي", "الرحاب"], countryName: "مصر", currency: "EGP", rate: 16700, annualGrowth: 0.14, rentYield: 0.048 },
+    { keys: ["السعوديه", "saudi", "الرياض", "riyadh", "جده", "jeddah", "الدمام", "dammam", "مكه", "makkah", "المدينه", "madinah"], countryName: "السعودية", currency: "SAR", rate: 5800, annualGrowth: 0.06, rentYield: 0.062 },
+    { keys: ["الامارات", "uae", "دبي", "dubai", "ابوظبي", "abu dhabi", "الشارقه", "sharjah"], countryName: "الإمارات", currency: "AED", rate: 16500, annualGrowth: 0.08, rentYield: 0.068 },
+    { keys: ["قطر", "qatar", "الدوحه", "doha"], countryName: "قطر", currency: "QAR", rate: 14500, annualGrowth: 0.04, rentYield: 0.055 },
+    { keys: ["الكويت", "kuwait"], countryName: "الكويت", currency: "KWD", rate: 1150, annualGrowth: 0.04, rentYield: 0.05 },
+    { keys: ["البحرين", "bahrain", "المنامه", "manama"], countryName: "البحرين", currency: "BHD", rate: 920, annualGrowth: 0.04, rentYield: 0.058 },
+    { keys: ["عمان", "oman", "مسقط", "muscat"], countryName: "عُمان", currency: "OMR", rate: 780, annualGrowth: 0.04, rentYield: 0.056 },
+    { keys: ["الاردن", "jordan", "amman"], countryName: "الأردن", currency: "JOD", rate: 1350, annualGrowth: 0.05, rentYield: 0.054 },
+    { keys: ["المغرب", "morocco", "casablanca", "rabat", "marrakech", "الدار البيضاء", "الرباط", "مراكش"], countryName: "المغرب", currency: "MAD", rate: 14500, annualGrowth: 0.05, rentYield: 0.055 },
+    { keys: ["تونس", "tunisia", "tunis"], countryName: "تونس", currency: "TND", rate: 3400, annualGrowth: 0.06, rentYield: 0.052 },
+    { keys: ["الجزائر", "algeria", "algiers"], countryName: "الجزائر", currency: "DZD", rate: 165000, annualGrowth: 0.06, rentYield: 0.05 },
+    { keys: ["ليبيا", "libya", "tripoli", "طرابلس", "بنغازي", "benghazi"], countryName: "ليبيا", currency: "LYD", rate: 2600, annualGrowth: 0.07, rentYield: 0.055 },
+    { keys: ["السودان", "sudan", "khartoum", "الخرطوم"], countryName: "السودان", currency: "SDG", rate: 950000, annualGrowth: 0.22, rentYield: 0.06 },
+    { keys: ["تركيا", "turkey", "istanbul", "اسطنبول", "ankara", "انقره", "antalya"], countryName: "تركيا", currency: "TRY", rate: 48000, annualGrowth: 0.25, rentYield: 0.065 },
+    { keys: ["ايطاليا", "italy", "rome", "روما", "milan", "ميلانو", "florence", "naples"], countryName: "إيطاليا", currency: "EUR", rate: 4600, annualGrowth: 0.035, rentYield: 0.045 },
+    { keys: ["فرنسا", "france", "paris", "باريس", "lyon", "marseille"], countryName: "فرنسا", currency: "EUR", rate: 9200, annualGrowth: 0.03, rentYield: 0.038 },
+    { keys: ["المانيا", "germany", "berlin", "برلين", "munich", "ميونخ", "frankfurt"], countryName: "ألمانيا", currency: "EUR", rate: 6400, annualGrowth: 0.035, rentYield: 0.036 },
+    { keys: ["اسبانيا", "spain", "madrid", "مدريد", "barcelona", "برشلونه"], countryName: "إسبانيا", currency: "EUR", rate: 4500, annualGrowth: 0.045, rentYield: 0.048 },
+    { keys: ["بريطانيا", "uk", "united kingdom", "london", "لندن", "manchester"], countryName: "المملكة المتحدة", currency: "GBP", rate: 8800, annualGrowth: 0.038, rentYield: 0.046 },
+    { keys: ["سويسرا", "switzerland", "zurich", "geneva"], countryName: "سويسرا", currency: "CHF", rate: 12500, annualGrowth: 0.025, rentYield: 0.032 },
+    { keys: ["هولندا", "netherlands", "amsterdam"], countryName: "هولندا", currency: "EUR", rate: 6800, annualGrowth: 0.04, rentYield: 0.042 },
+    { keys: ["بولندا", "poland", "warsaw", "krakow"], countryName: "بولندا", currency: "PLN", rate: 16500, annualGrowth: 0.06, rentYield: 0.055 },
+    { keys: ["روسيا", "russia", "moscow", "موسكو", "saint petersburg"], countryName: "روسيا", currency: "RUB", rate: 310000, annualGrowth: 0.08, rentYield: 0.052 },
+    { keys: ["السويد", "sweden", "stockholm"], countryName: "السويد", currency: "SEK", rate: 72000, annualGrowth: 0.03, rentYield: 0.038 },
+    { keys: ["النرويج", "norway", "oslo"], countryName: "النرويج", currency: "NOK", rate: 85000, annualGrowth: 0.032, rentYield: 0.037 },
+    { keys: ["امريكا", "usa", "united states", "new york", "نيويورك", "los angeles", "miami", "chicago"], countryName: "الولايات المتحدة", currency: "USD", rate: 6800, annualGrowth: 0.045, rentYield: 0.052 },
+    { keys: ["كندا", "canada", "toronto", "تورنتو", "vancouver", "montreal", "ottawa"], countryName: "كندا", currency: "CAD", rate: 7800, annualGrowth: 0.042, rentYield: 0.044 },
+    { keys: ["البرازيل", "brazil", "sao paulo", "ساو باولو", "rio de janeiro", "ريو"], countryName: "البرازيل", currency: "BRL", rate: 10500, annualGrowth: 0.065, rentYield: 0.058 },
+    { keys: ["المكسيك", "mexico", "mexico city"], countryName: "المكسيك", currency: "MXN", rate: 52000, annualGrowth: 0.07, rentYield: 0.06 },
+    { keys: ["الارجنتين", "argentina", "buenos aires"], countryName: "الأرجنتين", currency: "ARS", rate: 2500000, annualGrowth: 0.20, rentYield: 0.048 },
+    { keys: ["اليابان", "japan", "tokyo", "طوكيو", "osaka", "اوساكا", "kyoto"], countryName: "اليابان", currency: "JPY", rate: 850000, annualGrowth: 0.04, rentYield: 0.041 },
+    { keys: ["الصين", "china", "beijing", "shanghai", "shenzhen"], countryName: "الصين", currency: "CNY", rate: 48000, annualGrowth: 0.035, rentYield: 0.025 },
+    { keys: ["كوريا", "korea", "seoul", "سول", "busan"], countryName: "كوريا الجنوبية", currency: "KRW", rate: 14500000, annualGrowth: 0.042, rentYield: 0.034 },
+    { keys: ["الهند", "india", "mumbai", "delhi", "bangalore"], countryName: "الهند", currency: "INR", rate: 165000, annualGrowth: 0.075, rentYield: 0.038 },
+    { keys: ["سنغافوره", "singapore"], countryName: "سنغافورة", currency: "SGD", rate: 18500, annualGrowth: 0.045, rentYield: 0.035 },
+    { keys: ["تايلاند", "thailand", "bangkok"], countryName: "تايلاند", currency: "THB", rate: 115000, annualGrowth: 0.04, rentYield: 0.052 },
+    { keys: ["ماليزيا", "malaysia", "kuala lumpur"], countryName: "ماليزيا", currency: "MYR", rate: 10500, annualGrowth: 0.04, rentYield: 0.048 },
+    { keys: ["اندونيسيا", "indonesia", "jakarta", "bali"], countryName: "إندونيسيا", currency: "IDR", rate: 28000000, annualGrowth: 0.06, rentYield: 0.055 },
+    { keys: ["استراليا", "australia", "sydney", "melbourne"], countryName: "أستراليا", currency: "AUD", rate: 11500, annualGrowth: 0.048, rentYield: 0.043 },
+    { keys: ["نيوزيلندا", "new zealand", "auckland"], countryName: "نيوزيلندا", currency: "NZD", rate: 9800, annualGrowth: 0.04, rentYield: 0.042 },
+    { keys: ["جنوب افريقيا", "south africa", "cape town", "johannesburg"], countryName: "جنوب أفريقيا", currency: "ZAR", rate: 24000, annualGrowth: 0.05, rentYield: 0.068 },
+    { keys: ["نيجيريا", "nigeria", "lagos", "abuja"], countryName: "نيجيريا", currency: "NGN", rate: 1200000, annualGrowth: 0.14, rentYield: 0.072 },
+    { keys: ["كينيا", "kenya", "nairobi"], countryName: "كينيا", currency: "KES", rate: 135000, annualGrowth: 0.07, rentYield: 0.068 },
+    { keys: ["مدغشقر", "madagascar", "antananarivo"], countryName: "مدغشقر", currency: "MGA", rate: 2800000, annualGrowth: 0.08, rentYield: 0.062 }
+  ];
+
+  const DISTRICT_TIER_OVERRIDES = [
+    { keys: ["الزمالك", "zamalek"], country: "مصر", multiplier: 3.4, tier: "فاخر جداً" },
+    { keys: ["جاردن سيتي", "garden city"], country: "مصر", multiplier: 3.1, tier: "فاخر جداً" },
+    { keys: ["التجمع الخامس", "التجمع", "fifth settlement", "new cairo", "مدينتي", "الرحاب"], country: "مصر", multiplier: 2.25, tier: "فاخر / راقي" },
+    { keys: ["الشيخ زايد", "sheikh zayed", "زايد"], country: "مصر", multiplier: 2.05, tier: "راقي" },
+    { keys: ["المعادي", "maadi", "مصر الجديده", "heliopolis"], country: "مصر", multiplier: 1.95, tier: "راقي" },
+    { keys: ["العاصمه الاداريه", "new capital"], country: "مصر", multiplier: 1.85, tier: "استثماري" },
+    { keys: ["الدقي", "dokki", "المهندسين", "mohandessin"], country: "مصر", multiplier: 1.80, tier: "راقي" },
+    { keys: ["مدينه نصر", "nasr city"], country: "مصر", multiplier: 1.38, tier: "فوق متوسط" },
+    { keys: ["6 اكتوبر", "اكتوبر", "october"], country: "مصر", multiplier: 1.25, tier: "متوسط - فوق متوسط" },
+    { keys: ["العبور", "الشروق", "بدر"], country: "مصر", multiplier: 1.05, tier: "متوسط" },
+    { keys: ["العاشر من رمضان", "الحي ال", "العاشر"], country: "مصر", multiplier: 1.0, tier: "العاشر من رمضان (16,700/م²)" },
+    { keys: ["شبرا", "عين شمس", "حلوان", "الزقازيق"], country: "مصر", multiplier: 0.65, tier: "اقتصادي" },
+    { keys: ["tokyo", "طوكيو", "shibuya", "minato", "ginza"], country: "اليابان", multiplier: 1.45, tier: "فاخر / مركزي" },
+    { keys: ["ipanema", "copacabana", "leblon"], country: "البرازيل", multiplier: 1.65, tier: "فاخر" },
+    { keys: ["milan", "ميلانو", "florence"], country: "إيطاليا", multiplier: 1.35, tier: "فاخر" },
+    { keys: ["manhattan", "نيويورك", "new york", "beverly hills"], country: "الولايات المتحدة", multiplier: 2.1, tier: "فاخر جداً" },
+    { keys: ["dubai marina", "downtown dubai", "palm jumeirah"], country: "الإمارات", multiplier: 1.75, tier: "فاخر جداً" }
+  ];
+
+  // 32 World Languages Dictionary (UI Labels)
+  const LANG_NAMES = {
+    ar: { dir: "rtl", appTitle: "التقييم العقاري العالمي الفاخر والسوق", tabVal: "تقييم العقار والخريطة", tabMarket: "المنشورات والسوق العقاري", loginBtn: "تسجيل / حساب", calcBtn: "احسب السعر التقديري الآن", optSale: "شراء / تمليك", optRent: "إيجار", optCash: "كاش", optInst: "تقسيط", publishBtn: "نشر الآن" },
+    en: { dir: "ltr", appTitle: "Global Luxury Real Estate Valuation", tabVal: "Valuation & Map", tabMarket: "Marketplace & Posts", loginBtn: "Login / Account", calcBtn: "Calculate Estimated Price", optSale: "Buy / Sale", optRent: "Rent", optCash: "Cash", optInst: "Installment", publishBtn: "Publish Post" },
+    fr: { dir: "ltr", appTitle: "Évaluation Immobilière Mondiale", tabVal: "Évaluation & Carte", tabMarket: "Annonces & Marché", loginBtn: "Connexion / Compte", calcBtn: "Calculer le prix", optSale: "Achat / Vente", optRent: "Location", optCash: "Comptant", optInst: "Paiement échelonné", publishBtn: "Publier" },
+    es: { dir: "ltr", appTitle: "Valoración Inmobiliaria Global", tabVal: "Valoración y Mapa", tabMarket: "Anuncios y Mercado", loginBtn: "Cuenta / Entrar", calcBtn: "Calcular precio", optSale: "Compra / Venta", optRent: "Alquiler", optCash: "Contado", optInst: "Plazos", publishBtn: "Publicar" },
+    de: { dir: "ltr", appTitle: "Globale Immobilienbewertung", tabVal: "Bewertung & Karte", tabMarket: "Marktplatz & Inserate", loginBtn: "Konto / Login", calcBtn: "Preis berechnen", optSale: "Kauf / Verkauf", optRent: "Miete", optCash: "Bar", optInst: "Ratenzahlung", publishBtn: "Veröffentlichen" },
+    it: { dir: "ltr", appTitle: "Valutazione Immobiliare Globale", tabVal: "Valutazione & Mappa", tabMarket: "Annunci & Mercato", loginBtn: "Account / Accedi", calcBtn: "Calcola prezzo", optSale: "Acquisto / Vendita", optRent: "Affitto", optCash: "Contanti", optInst: "Rate", publishBtn: "Pubblica" },
+    pt: { dir: "ltr", appTitle: "Avaliação Imobiliária Global", tabVal: "Avaliação e Mapa", tabMarket: "Anúncios e Mercado", loginBtn: "Conta / Entrar", calcBtn: "Calcular preço", optSale: "Compra / Venda", optRent: "Aluguel", optCash: "À vista", optInst: "Parcelado", publishBtn: "Publicar" },
+    ru: { dir: "ltr", appTitle: "Глобальная оценка недвижимости", tabVal: "Оценка и карта", tabMarket: "Объявления и рынок", loginBtn: "Аккаунт / Вход", calcBtn: "Рассчитать цену", optSale: "Покупка / Продажа", optRent: "Аренда", optCash: "Наличные", optInst: "Рассрочка", publishBtn: "Опубликовать" },
+    zh: { dir: "ltr", appTitle: "全球豪宅房产估值与市场", tabVal: "房产估值与地图", tabMarket: "房源发布与市场", loginBtn: "登录 / 账户", calcBtn: "立即估算价格", optSale: "购买 / 出售", optRent: "出租", optCash: "全款", optInst: "分期", publishBtn: "立即发布" },
+    ja: { dir: "ltr", appTitle: "グローバル不動産評価・市場", tabVal: "不動産評価・地図", tabMarket: "物件投稿・市場", loginBtn: "ログイン / アカウント", calcBtn: "価格を計算する", optSale: "購入 / 売却", optRent: "賃貸", optCash: "一括", optInst: "分割", publishBtn: "投稿する" },
+    ko: { dir: "ltr", appTitle: "글로벌 부동산 가치평가", tabVal: "가치평가 및 지도", tabMarket: "매물 및 시장", loginBtn: "로그인 / 계정", calcBtn: "가격 계산", optSale: "매매", optRent: "임대", optCash: "현금", optInst: "할부", publishBtn: "게시하기" },
+    tr: { dir: "ltr", appTitle: "Küresel Emlak Değerleme", tabVal: "Değerleme ve Harita", tabMarket: "İlanlar ve Pazar", loginBtn: "Giriş / Hesap", calcBtn: "Fiyatı Hesapla", optSale: "Satılık / Alım", optRent: "Kiralık", optCash: "Peşin", optInst: "Taksit", publishBtn: "Yayınla" },
+    hi: { dir: "ltr", appTitle: "वैश्विक रियल एस्टेट मूल्यांकन", tabVal: "मूल्यांकन और मानचित्र", tabMarket: "पोस्ट और बाज़ार", loginBtn: "लॉगिन / खाता", calcBtn: "मूल्य की गणना करें", optSale: "खरीद / बिक्री", optRent: "किराया", optCash: "नकद", optInst: "किस्त", publishBtn: "प्रकाशित करें" },
+    ur: { dir: "rtl", appTitle: "عالمی جائیداد کی تشخیص", tabVal: "تشخیص اور نقشہ", tabMarket: "پوسٹس اور مارکیٹ", loginBtn: "لاگ ان / اکاؤنٹ", calcBtn: "قیمت معلوم کریں", optSale: "خرید و فروخت", optRent: "کرایہ", optCash: "نقد", optInst: "اقساط", publishBtn: "شائع کریں" },
+    fa: { dir: "rtl", appTitle: "ارزیابی جهانی املاک", tabVal: "ارزیابی و نقشه", tabMarket: "آگهی‌ها و بازار", loginBtn: "ورود / حساب", calcBtn: "محاسبه قیمت", optSale: "خرید / فروش", optRent: "اجاره", optCash: "نقدی", optInst: "اقساطی", publishBtn: "انتشار" },
+    id: { dir: "ltr", appTitle: "Penilaian Properti Global", tabVal: "Penilaian & Peta", tabMarket: "Iklan & Pasar", loginBtn: "Masuk / Akun", calcBtn: "Hitung Harga", optSale: "Jual / Beli", optRent: "Sewa", optCash: "Tunai", optInst: "Cicilan", publishBtn: "Terbitkan" },
+    ms: { dir: "ltr", appTitle: "Penilaian Hartanah Global", tabVal: "Penilaian & Peta", tabMarket: "Iklan & Pasaran", loginBtn: "Log Masuk / Akaun", calcBtn: "Kira Harga", optSale: "Jual / Beli", optRent: "Sewa", optCash: "Tunai", optInst: "Ansuran", publishBtn: "Terbitkan" },
+    nl: { dir: "ltr", appTitle: "Wereldwijde Vastgoedtaxatie", tabVal: "Taxatie & Kaart", tabMarket: "Advertenties & Markt", loginBtn: "Inloggen / Account", calcBtn: "Prijs berekenen", optSale: "Koop / Verkoop", optRent: "Huur", optCash: "Contant", optInst: "Termijnen", publishBtn: "Publiceren" },
+    pl: { dir: "ltr", appTitle: "Globalna Wycena Nieruchomości", tabVal: "Wycena i Mapa", tabMarket: "Ogłoszenia i Rynek", loginBtn: "Konto / Zaloguj", calcBtn: "Oblicz cenę", optSale: "Kupno / Sprzedaż", optRent: "Wynajem", optCash: "Gotówka", optInst: "Raty", publishBtn: "Opublikuj" },
+    sv: { dir: "ltr", appTitle: "Global Fastighetsvärdering", tabVal: "Värdering & Karta", tabMarket: "Annonser & Marknad", loginBtn: "Konto / Logga in", calcBtn: "Beräkna pris", optSale: "Köp / Sälj", optRent: "Hyra", optCash: "Kontant", optInst: "Delbetalning", publishBtn: "Publicera" },
+    no: { dir: "ltr", appTitle: "Global Eiendomsvurdering", tabVal: "Vurdering og Kart", tabMarket: "Annonser og Marked", loginBtn: "Konto / Logg inn", calcBtn: "Beregn pris", optSale: "Kjøp / Salg", optRent: "Leie", optCash: "Kontant", optInst: "Avdrag", publishBtn: "Publiser" },
+    da: { dir: "ltr", appTitle: "Global Ejendomsvurdering", tabVal: "Vurdering og Kort", tabMarket: "Annoncer og Marked", loginBtn: "Konto / Log ind", calcBtn: "Beregn pris", optSale: "Køb / Salg", optRent: "Leje", optCash: "Kontant", optInst: "Afdrag", publishBtn: "Offentliggør" },
+    fi: { dir: "ltr", appTitle: "Globaali Kiinteistöarviointi", tabVal: "Arviointi ja Kartta", tabMarket: "Ilmoitukset ja Markkina", loginBtn: "Tili / Kirjaudu", calcBtn: "Laske hinta", optSale: "Osto / Myynti", optRent: "Vuokra", optCash: "Käteinen", optInst: "Osamaksu", publishBtn: "Julkaise" },
+    el: { dir: "ltr", appTitle: "Παγκόσμια Εκτίμηση Ακινήτων", tabVal: "Εκτίμηση & Χάρτης", tabMarket: "Αγγελίες & Αγορά", loginBtn: "Λογαριασμός", calcBtn: "Υπολογισμός Τιμής", optSale: "Αγορά / Πώληση", optRent: "Ενοικίαση", optCash: "Μετρητά", optInst: "Δόσεις", publishBtn: "Δημοσίευση" },
+    uk: { dir: "ltr", appTitle: "Глобальна оцінка нерухомості", tabVal: "Оцінка та карта", tabMarket: "Оголошення та ринок", loginBtn: "Акаунт / Вхід", calcBtn: "Розрахувати ціну", optSale: "Купівля / Продаж", optRent: "Оренда", optCash: "Готівка", optInst: "Розстрочка", publishBtn: "Опублікувати" },
+    ro: { dir: "ltr", appTitle: "Evaluare Imobiliară Globală", tabVal: "Evaluare și Hartă", tabMarket: "Anunțuri și Piață", loginBtn: "Cont / Autentificare", calcBtn: "Calculează prețul", optSale: "Cumpărare / Vânzare", optRent: "Chirie", optCash: "Cash", optInst: "Rate", publishBtn: "Publică" },
+    cs: { dir: "ltr", appTitle: "Globální Oceňování Nemovitostí", tabVal: "Ocenění a Mapa", tabMarket: "Inzeráty a Trh", loginBtn: "Účet / Přihlásit", calcBtn: "Vypočítat cenu", optSale: "Nákup / Prodej", optRent: "Pronájem", optCash: "Hotově", optInst: "Splátky", publishBtn: "Publikovat" },
+    hu: { dir: "ltr", appTitle: "Globális Ingatlanértékelés", tabVal: "Értékelés és Térkép", tabMarket: "Hirdetések és Piac", loginBtn: "Fiók / Belépés", calcBtn: "Ár kiszámítása", optSale: "Vétel / Eladás", optRent: "Bérlet", optCash: "Készpénz", optInst: "Részlet", publishBtn: "Közzététel" },
+    th: { dir: "ltr", appTitle: "ประเมินราคาอสังหาริมทรัพย์โลก", tabVal: "ประเมินและแผนที่", tabMarket: "ประกาศและตลาด", loginBtn: "บัญชี / เข้าสู่ระบบ", calcBtn: "คำนวณราคา", optSale: "ซื้อ / ขาย", optRent: "เช่า", optCash: "เงินสด", optInst: "ผ่อนชำระ", publishBtn: "เผยแพร่" },
+    vi: { dir: "ltr", appTitle: "Định Giá Bất Động Sản Toàn Cầu", tabVal: "Định giá & Bản đồ", tabMarket: "Tin đăng & Thị trường", loginBtn: "Tài khoản / Đăng nhập", calcBtn: "Tính giá", optSale: "Mua / Bán", optRent: "Thuê", optCash: "Tiền mặt", optInst: "Trả góp", publishBtn: "Đăng tin" },
+    sw: { dir: "ltr", appTitle: "Tathmini ya Mali Isiyohamishika Duniani", tabVal: "Tathmini na Ramani", tabMarket: "Matangazo na Soko", loginBtn: "Akaunti / Ingia", calcBtn: "Kokotoa Bei", optSale: "Nunua / Uza", optRent: "Kodi", optCash: "Taslimu", optInst: "Awamu", publishBtn: "Chapisha" },
+    bn: { dir: "ltr", appTitle: "বৈশ্বিক রিয়েল এস্টেট মূল্যায়ন", tabVal: "মূল্যায়ন ও মানচিত্র", tabMarket: "পোস্ট ও বাজার", loginBtn: "লগইন / অ্যাকাউন্ট", calcBtn: "মূল্য হিসাব করুন", optSale: "ক্রয় / বিক্রয়", optRent: "ভাড়া", optCash: "নগদ", optInst: "কিস্তি", publishBtn: "প্রকাশ করুন" }
+  };
+
+  function changeLanguage(lang) {
+    const dict = LANG_NAMES[lang] || LANG_NAMES.ar;
+    document.documentElement.lang = lang;
+    document.documentElement.dir = dict.dir;
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      const k = el.getAttribute("data-i18n");
+      if (dict[k]) el.innerText = dict[k];
+    });
+  }
+
+  function normalizeText(str) {
+    return (str || "").toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/ؤ/g, "و").replace(/ئ/g, "ي").replace(/\s+/g, " ").trim();
+  }
+
+  function getYearMultiplier(year, annualGrowth, countryName) {
+    const baseYear = 2026;
+    const diff = year - baseYear;
+    if (diff === 0) return 1.0;
+
+    if (countryName === "مصر") {
+      const egyptFactors = {
+        2020: 0.30, 2021: 0.35, 2022: 0.45, 2023: 0.62, 2024: 0.80, 2025: 0.90, 2026: 1.00
+      };
+      if (egyptFactors[year]) return egyptFactors[year];
+      if (year > 2026) return Math.pow(1 + annualGrowth, diff);
+    }
+    return Math.pow(1 + annualGrowth, diff);
+  }
+
+  function is10thOfRamadanLocation(lat, lon, labelText = "") {
+    const t = normalizeText(labelText);
+    if (t.includes("العاشر") || t.includes("10th of ramadan") || t.includes("المحاجر") || t.includes("المجاوره") || t.includes("الحي ال")) {
+      return true;
+    }
+    const la = Number(lat), lo = Number(lon);
+    if (!Number.isNaN(la) && !Number.isNaN(lo)) {
+      if (la >= 30.20 && la <= 30.48 && lo >= 31.60 && lo <= 31.92) return true;
+    }
+    return false;
+  }
+
+  function resolveCountryPricing(lat, lon, labelText = "") {
+    const lower = normalizeText(labelText);
+    if (is10thOfRamadanLocation(lat, lon, labelText)) {
+      return { countryName: "مصر", localCurrency: "EGP", localSqmRate: 16700, annualGrowth: 0.14, rentYield: 0.048, tier: "العاشر من رمضان (16,700/م²)" };
+    }
+    for (const entry of COUNTRY_LOCAL_SQM_RATES) {
+      if (entry.keys.some(k => lower.includes(normalizeText(k)))) {
+        let mult = 1.0, tier = "متوسط";
+        for (const d of DISTRICT_TIER_OVERRIDES) {
+          if (d.country === entry.countryName && d.keys.some(k => lower.includes(normalizeText(k)))) {
+            mult = d.multiplier; tier = d.tier; break;
+          }
+        }
+        return { countryName: entry.countryName, localCurrency: entry.currency, localSqmRate: entry.rate * mult, annualGrowth: entry.annualGrowth, rentYield: entry.rentYield, tier };
+      }
+    }
+    // Global continent/region coordinate fallback
+    if (lat >= 22 && lat <= 31.8 && lon >= 24.7 && lon <= 36.9) return { countryName: "مصر", localCurrency: "EGP", localSqmRate: 22000, annualGrowth: 0.14, rentYield: 0.055, tier: "متوسط" };
+    if (lat >= 35 && lat <= 71 && lon >= -10 && lon <= 40) return { countryName: "أوروبا", localCurrency: "EUR", localSqmRate: 4800, annualGrowth: 0.035, rentYield: 0.042, tier: "متوسط" };
+    if (lat >= 24 && lat <= 70 && lon >= -140 && lon <= -52) return { countryName: "أمريكا الشمالية", localCurrency: "USD", localSqmRate: 5800, annualGrowth: 0.045, rentYield: 0.048, tier: "متوسط" };
+    if (lat >= -55 && lat <= 12 && lon >= -82 && lon <= -34) return { countryName: "أمريكا الجنوبية", localCurrency: "USD", localSqmRate: 1950, annualGrowth: 0.06, rentYield: 0.055, tier: "متوسط" };
+    if (lat >= 10 && lat <= 55 && lon >= 40 && lon <= 150) return { countryName: "آسيا", localCurrency: "USD", localSqmRate: 3600, annualGrowth: 0.05, rentYield: 0.042, tier: "متوسط" };
+    if (lat >= -35 && lat <= 35 && lon >= -18 && lon <= 52) return { countryName: "أفريقيا", localCurrency: "USD", localSqmRate: 1100, annualGrowth: 0.07, rentYield: 0.065, tier: "متوسط" };
+    if (lat >= -47 && lat <= -10 && lon >= 112 && lon <= 179) return { countryName: "أوقيانوسيا", localCurrency: "AUD", localSqmRate: 9800, annualGrowth: 0.045, rentYield: 0.042, tier: "متوسط" };
+    return { countryName: "دولي", localCurrency: "USD", localSqmRate: 3200, annualGrowth: 0.05, rentYield: 0.048, tier: "متوسط" };
+  }
+
+  let selectedPlaceMeta = { label: "مصر — العاشر من رمضان", countryName: "مصر", localCurrency: "EGP", localSqmRate: 16700 };
+  let calibration = parseFloat(localStorage.getItem("eg_market_calib") || "1.00");
+  document.getElementById("calibInput").value = calibration;
+  let currentCurrency = localStorage.getItem("gl_currency") || "EGP";
+  let userManuallyPickedCurrency = false;
+  if (USD_PER_CURRENCY[currentCurrency]) document.getElementById("currencySelect").value = currentCurrency;
+
+  const state = {
+    lat: 30.2964, lon: 31.7419,
+    deal_type: "sale", payment_mode: "cash",
+    environment_type: "urban", property_type: "apartment",
+    has_elevator: true, finishing: "finished", nearby_services: "medium",
+    utilities_gas_water: "full",
+    direct_services: { hospital: true, school: true, supermarket: true, metro_transit: false }
+  };
+
+  function switchTab(tab) {
+    document.getElementById("tab-valuation").classList.toggle("active", tab === "valuation");
+    document.getElementById("tab-marketplace").classList.toggle("active", tab === "marketplace");
+    document.getElementById("tab-plans").classList.toggle("active", tab === "plans");
+    document.getElementById("tab-sync").classList.toggle("active", tab === "sync");
+    document.getElementById("tabBtnVal").classList.toggle("active", tab === "valuation");
+    document.getElementById("tabBtnMarket").classList.toggle("active", tab === "marketplace");
+    document.getElementById("tabBtnPlans").classList.toggle("active", tab === "plans");
+    document.getElementById("tabBtnSync").classList.toggle("active", tab === "sync");
+    if (tab === "valuation") setTimeout(() => { initMapSafe(); if (map) map.invalidateSize(); }, 120);
+    if (tab === "marketplace") { renderOfficeStatus(); renderPosts(); }
+    if (tab === "plans") { renderPlansGrid(); renderOfficeStatus(); }
+    if (tab === "sync") { renderSyncLogs(); }
+  }
+
+  document.querySelectorAll(".group").forEach(group => {
+    const field = group.dataset.field;
+    if (!field) return;
+    group.querySelectorAll(".chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        group.querySelectorAll(".chip").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const v = btn.dataset.val;
+        state[field] = v === "true" ? true : (v === "false" ? false : v);
+        if (field === "payment_mode") {
+          document.getElementById("installmentBox").style.display = state.payment_mode === "installment" ? "block" : "none";
+        }
+        if (field === "deal_type") {
+          const isRent = state.deal_type === "rent";
+          document.getElementById("paymentModeGroup").style.display = isRent ? "none" : "block";
+          document.getElementById("rentalDurationBox").style.display = isRent ? "block" : "none";
+          if (isRent) {
+            document.getElementById("installmentBox").style.display = "none";
+          } else if (state.payment_mode === "installment") {
+            document.getElementById("installmentBox").style.display = "block";
+          }
+        }
+        if (field === "property_type") {
+          const isLand = state.property_type === "land";
+          ["rooms", "bathrooms", "floor", "total_floors", "building_age_years"].forEach(id => {
+            const el = document.getElementById(id);
+            if (el && el.parentElement) {
+              el.parentElement.style.opacity = isLand ? "0.45" : "1";
+            }
+          });
+        }
+      });
+    });
+  });
+
+
+  document.querySelectorAll("#directServicesGroup .chip").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const key = btn.dataset.service;
+      if (!key) return;
+      btn.classList.toggle("active");
+      state.direct_services[key] = btn.classList.contains("active");
+    });
+  });
+
+    let map = null;
+  let redPin = null;
+  let activeLayer = null;
+  const layers = {};
+
+  function initMapSafe() {
+    try {
+      const el = document.getElementById("map");
+      if (!el) return;
+      if (!window.L || typeof window.L.map !== "function") {
+        const st = document.getElementById("pinStatus");
+        if (st && !st.innerText.includes("Leaflet")) {
+          st.innerText = "⏳ جاري تحميل مكتبة الخرائط (Leaflet)...";
+        }
+        return;
+      }
+      if (map) {
+        try { map.invalidateSize(); } catch (_) {}
+        return;
+      }
+      map = L.map("map", { minZoom: 2, maxZoom: 18 }).setView([state.lat, state.lon], 13);
+      layers.carto = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", { subdomains: "abcd", maxZoom: 18 });
+      layers.osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18 });
+      layers.esri = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 18 });
+      layers.satellite = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 18 });
+
+      let tileErrCount = 0;
+      const fallbackOrder = ["carto", "osm", "esri", "satellite"];
+      function attachTileFallback(layer, key) {
+        layer.on("tileerror", () => {
+          tileErrCount++;
+          if (tileErrCount >= 6) {
+            tileErrCount = 0;
+            const curIdx = fallbackOrder.indexOf(key);
+            const nextKey = fallbackOrder[(curIdx + 1) % fallbackOrder.length];
+            const sel = document.getElementById("layerSwitch");
+            if (sel) sel.value = nextKey;
+            switchLayer();
+          }
+        });
+      }
+      Object.entries(layers).forEach(([k, lyr]) => attachTileFallback(lyr, k));
+
+      activeLayer = layers.carto;
+      activeLayer.addTo(map);
+      redPin = L.circleMarker([state.lat, state.lon], { radius: 10, color: "#fff", weight: 2.5, fillColor: "#ef4444", fillOpacity: 1 }).addTo(map);
+      map.on("zoomend", () => {
+        const zr = document.getElementById("zoomReadout");
+        if (zr) zr.innerText = `الزوم: ${map.getZoom()}`;
+      });
+      map.on("click", e => {
+        selectedPlaceMeta.label = "نقطة محددة";
+        updatePin(e.latlng.lat, e.latlng.lng);
+      });
+
+      if (typeof ResizeObserver !== "undefined") {
+        const ro = new ResizeObserver(() => {
+          if (map) { try { map.invalidateSize(); } catch (_) {} }
+        });
+        ro.observe(el);
+      }
+      setTimeout(() => { try { map.invalidateSize(); } catch (_) {} }, 250);
+    } catch (err) {
+      console.error("Map init error:", err);
+    }
+  }
+
+  
+  function centerOnRedPin() {
+    if (map) map.setView([state.lat, state.lon], Math.max(map.getZoom(), 15));
+  }
+
+  function updatePin(lat, lon, zoomLevel = null, labelText = "") {
+    const la = Number(lat);
+    const lo = Number(lon);
+    if (Number.isNaN(la) || Number.isNaN(lo)) return;
+
+    state.lat = la;
+    state.lon = lo;
+
+    if (labelText && labelText.trim()) {
+      selectedPlaceMeta.label = labelText.trim();
+    }
+
+    const pricing = resolveCountryPricing(state.lat, state.lon, selectedPlaceMeta.label);
+    selectedPlaceMeta.countryName = pricing.countryName;
+    selectedPlaceMeta.localCurrency = pricing.localCurrency;
+    selectedPlaceMeta.localSqmRate = pricing.localSqmRate;
+
+    if (redPin) redPin.setLatLng([state.lat, state.lon]);
+    if (zoomLevel !== null && map) {
+      map.setView([state.lat, state.lon], Math.min(18, Math.max(2, zoomLevel)));
+    } else if (map) {
+      map.panTo([state.lat, state.lon]);
+    }
+
+    const st = document.getElementById("pinStatus");
+    if (st) {
+      st.innerText = `${state.lat.toFixed(6)}, ${state.lon.toFixed(6)} — ${selectedPlaceMeta.label} (${pricing.tier})`;
+    }
+  }
+
+  function useCurrentGpsLocation() {
+    if (!navigator.geolocation) return alert("المتصفح لا يدعم تحديد الموقع (GPS).");
+    const st = document.getElementById("pinStatus");
+    if (st) st.innerText = "جاري تحديد موقعك الحالي عبر GPS...";
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        updatePin(pos.coords.latitude, pos.coords.longitude, 15, "موقعي الحالي (GPS)");
+      },
+      () => {
+        if (st) st.innerText = "تعذر الحصول على الموقع عبر GPS — تأكد من السماح للمتصفح أو استخدم (IP).";
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
+  async function locateByIpAddress() {
+    const st = document.getElementById("pinStatus");
+    if (st) st.innerText = "جاري تحديد الموقع التقريبي عبر الشبكة (IP)...";
+    try {
+      const res = await fetch("https://ipapi.co/json/");
+      const data = await res.json();
+      if (data && data.latitude && data.longitude) {
+        const label = [data.city, data.country_name].filter(Boolean).join(" — ") || "موقعي بالشبكة (IP)";
+        updatePin(data.latitude, data.longitude, 13, label);
+      } else {
+        throw new Error("no coords");
+      }
+    } catch (_) {
+      if (st) st.innerText = "تعذر تحديد الموقع عبر الشبكة (IP).";
+    }
+  }
+
+  function switchLayer() {
+    if (!map) { initMapSafe(); return; }
+    const key = document.getElementById("layerSwitch").value;
+    const next = layers[key];
+    if (!next) return;
+    if (activeLayer && map.hasLayer(activeLayer)) map.removeLayer(activeLayer);
+    activeLayer = next;
+    activeLayer.addTo(map);
+  }
+
+  if (typeof window.whenLeafletReady === "function") {
+    window.whenLeafletReady(initMapSafe);
+  } else {
+    initMapSafe();
+  }
+
+  function expandSearchVariants(q) {
+    const clean = q.trim();
+    const variants = [clean];
+    // Fix common Arabic typo "العاشر" / "الحي" variations & "في" phrasing
+    const normalizedTypos = clean
+      .replace(/العاشى/g, "العاشر")
+      .replace(/في/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (normalizedTypos && normalizedTypos !== clean) variants.push(normalizedTypos);
+    // Also try English/Arabic transliteration hints for 10th of Ramadan if typed in Arabic
+    if (normalizedTypos.includes("العاشر من رمضان")) {
+      variants.push(normalizedTypos.replace("العاشر من رمضان", "10th of Ramadan City"));
+    }
+    return [...new Set(variants)];
+  }
+
+  async function fetchLivePlaceOptions(q) {
+    if (q.length < 2) return [];
+    const variants = expandSearchVariants(q);
+    const collected = [];
+
+    for (const term of variants) {
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=10&addressdetails=1&accept-language=ar,en&q=${encodeURIComponent(term)}`);
+        const list = await res.json();
+        if (Array.isArray(list)) {
+          list.forEach(r => {
+            const parts = (r.display_name || "").split(",").map(s => s.trim()).filter(Boolean);
+            collected.push({
+              title: parts[0] || term,
+              subtitle: parts.slice(1, 5).join("، "),
+              lat: parseFloat(r.lat),
+              lon: parseFloat(r.lon)
+            });
+          });
+        }
+      } catch (_) {}
+      if (collected.length >= 6) break;
+    }
+
+    // Global fallback to Photon (OpenStreetMap geocoder) if Nominatim returns empty
+    if (!collected.length) {
+      for (const term of variants) {
+        try {
+          const res = await fetch(`https://photon.komoot.io/api/?limit=8&q=${encodeURIComponent(term)}`);
+          const data = await res.json();
+          if (data && Array.isArray(data.features)) {
+            data.features.forEach(f => {
+              const p = f.properties || {};
+              const coords = (f.geometry && f.geometry.coordinates) || [];
+              if (coords.length >= 2) {
+                const title = p.name || p.city || term;
+                const subtitle = [p.district, p.city, p.state, p.country].filter(Boolean).join("، ");
+                collected.push({ title, subtitle, lat: parseFloat(coords[1]), lon: parseFloat(coords[0]) });
+              }
+            });
+          }
+        } catch (_) {}
+        if (collected.length >= 6) break;
+      }
+    }
+
+    // Deduplicate by rounded lat/lon
+    const seen = new Set();
+    return collected.filter(item => {
+      if (Number.isNaN(item.lat) || Number.isNaN(item.lon)) return false;
+      const key = `${item.lat.toFixed(3)},${item.lon.toFixed(3)},${item.title}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).slice(0, 10);
+  }
+
+  function handleSearchInput() {
+    const raw = document.getElementById("placeSearch").value.trim();
+    clearTimeout(searchTimer);
+    if (raw.length < 2) { document.getElementById("suggestionsBox").style.display = "none"; return; }
+    searchTimer = setTimeout(async () => {
+      const items = await fetchLivePlaceOptions(raw);
+      const box = document.getElementById("suggestionsBox");
+      if (!items.length) { box.style.display = "none"; return; }
+      box.innerHTML = `<div class="suggestion-group-header">نتائج البحث العالمي لـ "${raw}"</div>`;
+      items.forEach(it => {
+        const d = document.createElement("div"); d.className = "suggestion-item";
+        d.innerHTML = `<span><strong>${it.title}</strong></span><span class="suggestion-sub">${it.subtitle}</span>`;
+        d.onclick = () => {
+          document.getElementById("placeSearch").value = it.title;
+          box.style.display = "none";
+          updatePin(it.lat, it.lon, 13, `${it.title} ${it.subtitle}`);
+        };
+        box.appendChild(d);
+      });
+      box.style.display = "block";
+    }, 280);
+  }
+  function handleSearchKey(e) { if (e.key === "Enter") { e.preventDefault(); searchPlaceByName(); } }
+  async function searchPlaceByName() {
+    const raw = document.getElementById("placeSearch").value.trim();
+    if (!raw) return;
+    const items = await fetchLivePlaceOptions(raw);
+    if (items.length) {
+      updatePin(items[0].lat, items[0].lon, 13, `${items[0].title} ${items[0].subtitle}`);
+      document.getElementById("suggestionsBox").style.display = "none";
+    }
+  }
+
+  function applyManualCoords() {
+    const raw = document.getElementById("coordText").value.trim();
+    const nums = raw.match(/-?\d+\.\d+/g);
+    if (nums && nums.length >= 2) {
+      updatePin(parseFloat(nums[0]), parseFloat(nums[1]), 14);
+    } else {
+      alert("من فضلك أدخل إحداثيات صحيحة أو الصق رابط خرائط جوجل يحتوي على خط العرض والطول (مثال: 30.2964, 31.7419).");
+    }
+  }
+
+  function toggleCalibration() {
+    const p = document.getElementById("calibPanel");
+    p.style.display = p.style.display === "block" ? "none" : "block";
+  }
+  function saveCalibration() {
+    const val = parseFloat(document.getElementById("calibInput").value);
+    if (!Number.isNaN(val) && val > 0) { calibration = val; localStorage.setItem("eg_market_calib", String(val)); calculateValuation(true); }
+  }
+  function changeCurrency(code) {
+    if (USD_PER_CURRENCY[code]) {
+      currentCurrency = code; userManuallyPickedCurrency = true;
+      localStorage.setItem("gl_currency", code);
+      if (document.getElementById("resultCard").style.display === "block") calculateValuation(true);
+    }
+  }
+
+  function formatFromLocalCurrency(localAmount, localCode) {
+    const fromRate = USD_PER_CURRENCY[localCode] || 1.0;
+    const toRate = USD_PER_CURRENCY[currentCurrency] || 1.0;
+    const converted = (localAmount / fromRate) * toRate;
+    const sym = CURRENCY_SYMBOLS[currentCurrency] || currentCurrency;
+    const decimals = converted < 50 ? 2 : 0;
+    return `${converted.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} ${sym}`;
+  }
+
+
+  // ===== AI MARKET LEARNING ENGINE (Learns from User-Published Prices) =====
+  const AI_MODEL_KEY = "gl_ai_market_model_v1";
+  function loadAiModel() {
+    try {
+      return JSON.parse(localStorage.getItem(AI_MODEL_KEY) || "null") || {
+        zones: {}, // normalizedKey -> { samples, avgSqmRate, avgRentSqm }
+        totalSamples: 0,
+        lastUpdated: null
+      };
+    } catch (_) {
+      return { zones: {}, totalSamples: 0, lastUpdated: null };
+    }
+  }
+  let aiMarketModel = loadAiModel();
+
+  function extractZoneKey(locationStr) {
+    const n = normalizeText(locationStr);
+    if (!n) return "global";
+    if (n.includes("العاشر") || n.includes("10th") || n.includes("الحي ال") || n.includes("مجاوره")) return "10th_ramadan";
+    if (n.includes("التجمع") || n.includes("new cairo")) return "new_cairo";
+    if (n.includes("زايد") || n.includes("zayed")) return "zayed";
+    if (n.includes("اكتوبر") || n.includes("october")) return "october";
+    return n.split(/[-—،,]/)[0].trim().slice(0, 32) || "global";
+  }
+
+  function learnFromPost(post) {
+    if (!post || !post.price || !post.area || post.area < 10) return;
+    const price = Number(post.price);
+    const area = Number(post.area);
+    if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(area) || area <= 0) return;
+
+    const zoneKey = extractZoneKey(post.location || "");
+    const isRent = post.type === "rent" || post.type === "want_rent";
+    const unitRate = price / area;
+
+    // Outlier protection
+    if (!isRent && (unitRate < 1500 || unitRate > 250000)) return;
+    if (isRent && (unitRate < 5 || unitRate > 5000)) return;
+
+    if (!aiMarketModel.zones[zoneKey]) {
+      aiMarketModel.zones[zoneKey] = { samples: 0, saleSamples: 0, rentSamples: 0, avgSqmRate: null, avgRentSqm: null };
+    }
+    const z = aiMarketModel.zones[zoneKey];
+    const alpha = 0.32; // Bayesian-like smoothing weight for new listings
+
+    if (isRent) {
+      z.rentSamples = (z.rentSamples || 0) + 1;
+      z.avgRentSqm = z.avgRentSqm == null ? unitRate : (z.avgRentSqm * (1 - alpha) + unitRate * alpha);
+    } else {
+      z.saleSamples = (z.saleSamples || 0) + 1;
+      z.avgSqmRate = z.avgSqmRate == null ? unitRate : (z.avgSqmRate * (1 - alpha) + unitRate * alpha);
+    }
+    z.samples = (z.saleSamples || 0) + (z.rentSamples || 0);
+    aiMarketModel.totalSamples = Object.values(aiMarketModel.zones).reduce((s, x) => s + (x.samples || 0), 0);
+    aiMarketModel.lastUpdated = new Date().toISOString();
+    localStorage.setItem(AI_MODEL_KEY, JSON.stringify(aiMarketModel));
+  }
+
+  function getAiZoneSignal(lat, lon, labelText) {
+    const key = is10thOfRamadanLocation(lat, lon, labelText) ? "10th_ramadan" : extractZoneKey(labelText);
+    const z = aiMarketModel.zones[key];
+    if (!z || !z.samples) return { hasSignal: false, samples: 0, key };
+    return { hasSignal: true, samples: z.samples, avgSqmRate: z.avgSqmRate, avgRentSqm: z.avgRentSqm, key };
+  }
+
+  let lastValuation = null;
+  let searchTimer = null;
+  function calculateValuation(skipCount) {
+    const activePlan = getActivePlan();
+    if (!skipCount) {
+      if (activePlan.id === "free") {
+        if (freeUsageCount >= 2) {
+          alert("لقد استنفدت مرات الاستعمال المجاني (2/2). يرجى الاشتراك في إحدى الباقات من تبويب (الباقات ومجموعات المكاتب).");
+          switchTab("plans");
+          return;
+        }
+        freeUsageCount += 1;
+        localStorage.setItem(USAGE_KEY, String(freeUsageCount));
+        updateQuotaBadge();
+      } else if (!consumePaidUsage(activePlan)) {
+        return;
+      }
+    }
+    const pricing = resolveCountryPricing(state.lat, state.lon, selectedPlaceMeta.label);
+    const localCode = pricing.localCurrency;
+    const selectedYear = parseInt(document.getElementById("valuation_year").value, 10) || 2026;
+    const yearMultiplier = getYearMultiplier(selectedYear, pricing.annualGrowth, pricing.countryName);
+
+    // Environment: inside established city (urban) is more expensive than very new outer districts (desert_new_city), rural is cheapest
+    const ENV = { urban: 1.12, desert_new_city: 0.88, rural: 0.78 };
+    const FIN = { unfinished: 0.72, semi_finished: 0.86, finished: 1.00, super_lux: 1.24 };
+    // Nearby services (schools, transport, shops): high is noticeably more expensive
+    const SRV = { low: 0.88, medium: 1.00, high: 1.18 };
+    // Property type: houses / apartments in private houses are more expensive than standard apartment blocks
+    const TYPE_FACTOR = { apartment: 1.00, house: 1.28 };
+
+    const area = Math.max(10, parseFloat(document.getElementById("area_sqm").value) || 120);
+    const rooms = Math.max(1, parseInt(document.getElementById("rooms").value, 10) || 3);
+    const baths = Math.max(1, parseInt(document.getElementById("bathrooms").value, 10) || 2);
+    const age = Math.max(0, parseFloat(document.getElementById("building_age_years").value) || 0);
+
+    const UTIL_FACTOR = { full: 1.00, water_elec: 0.94, basic: 0.86 };
+    const ds = state.direct_services || {};
+    const serviceCount = (ds.hospital ? 1 : 0) + (ds.school ? 1 : 0) + (ds.supermarket ? 1 : 0) + (ds.metro_transit ? 1 : 0);
+    const directServicesFactor = 0.92 + serviceCount * 0.045;
+
+    const isLand = state.property_type === "land";
+    const is10thRateLock = (pricing.countryName === "مصر" && is10thOfRamadanLocation(state.lat, state.lon, selectedPlaceMeta.label));
+    let effectiveRate;
+    let cashTotal;
+
+    if (isLand) {
+      // Empty land / plot: ignore rooms, bathrooms, elevator, building age, and finishing penalties
+      const landBaseRate = is10thRateLock ? 13200 : (pricing.localSqmRate * 0.78);
+      const softEnv = { urban: 1.08, desert_new_city: 0.95, rural: 0.80 }[state.environment_type] || 1.0;
+      const softSrv = { low: 0.90, medium: 1.00, high: 1.12 }[state.nearby_services] || 1.0;
+      const softUtil = { full: 1.04, water_elec: 0.98, basic: 0.90 }[state.utilities_gas_water] || 1.0;
+      const softDs = 0.94 + serviceCount * 0.03;
+      effectiveRate = landBaseRate * yearMultiplier * calibration * softEnv * softSrv * softUtil * softDs;
+      cashTotal = area * effectiveRate;
+    } else if (is10thRateLock) {
+      // Calibrated 10th of Ramadan base (~16,700 EGP/m² for standard 120m² finished apartment ~2.0M, adjustable by finishing)
+      const softEnv = { urban: 1.04, desert_new_city: 0.97, rural: 0.92 }[state.environment_type] || 1.0;
+      const softFin = { unfinished: 0.76, semi_finished: 0.88, finished: 1.00, super_lux: 1.18 }[state.finishing] || 1.0;
+      const softSrv = { low: 0.93, medium: 1.00, high: 1.08 }[state.nearby_services] || 1.0;
+      const softUtil = { full: 1.00, water_elec: 0.96, basic: 0.91 }[state.utilities_gas_water] || 1.0;
+      const softDs = 0.95 + serviceCount * 0.018;
+      const ageFactor = Math.max(0.88, 1.0 - age * 0.002);
+      const houseBoost = state.property_type === "house" ? 1.35 : 1.0;
+      effectiveRate = 16700 * yearMultiplier * calibration * softEnv * softFin * softSrv * softUtil * softDs * ageFactor * houseBoost;
+      cashTotal = area * effectiveRate;
+    } else {
+      effectiveRate = pricing.localSqmRate * yearMultiplier * calibration
+        * ENV[state.environment_type]
+        * FIN[state.finishing]
+        * SRV[state.nearby_services]
+        * (TYPE_FACTOR[state.property_type] || 1.0)
+        * (UTIL_FACTOR[state.utilities_gas_water] || 1.0)
+        * directServicesFactor;
+      const ageFactor = Math.max(0.80, 1.0 - age * 0.003);
+      const comfortFactor = 1.0 + (rooms - 2) * 0.015 + (baths - 1) * 0.02 + (state.has_elevator ? 0.03 : 0);
+      cashTotal = area * effectiveRate * ageFactor * comfortFactor;
+    }
+
+    // Blend AI market learning signal from user listings (Bayesian-like blend)
+    const aiSig = getAiZoneSignal(state.lat, state.lon, selectedPlaceMeta.label);
+    let aiBlendNote = "🤖 الذكاء الاصطناعي: لا توجد منشورات كافية بعد في هذه المنطقة";
+    if (aiSig.hasSignal && aiSig.avgSqmRate) {
+      const weight = Math.min(0.35, 0.10 + aiSig.samples * 0.04);
+      const learnedTotal = area * aiSig.avgSqmRate * (isLand ? 0.78 : 1.0);
+      cashTotal = cashTotal * (1 - weight) + learnedTotal * weight;
+      aiBlendNote = `🤖 الذكاء الاصطناعي تعلّم من ${aiSig.samples} إعلان في المنطقة (دمج ${Math.round(weight * 100)}%)`;
+    }
+    let displayTotal = cashTotal;
+    let labelMain = "السعر الكاش التقديري";
+    let instMonths = 0;
+    let monthlyInst = 0;
+
+    if (state.payment_mode === "installment" && state.deal_type === "sale") {
+      const dpPct = Math.min(90, Math.max(0, parseFloat(document.getElementById("down_payment_pct").value) || 20));
+      const years = Math.max(1, parseInt(document.getElementById("installment_years").value, 10) || 5);
+      instMonths = years * 12;
+      const remaining = cashTotal * (1 - dpPct / 100);
+      displayTotal = (cashTotal * (dpPct / 100)) + (remaining * (1 + 0.065 * years));
+      monthlyInst = (remaining * (1 + 0.065 * years)) / instMonths;
+      labelMain = `إجمالي التقسيط (على ${instMonths} شهر = ${years} سنوات)`;
+    }
+
+    // Realistic rent calculation:
+    // For 10th of Ramadan (Egypt), standard finished ~120m² apartment sits around 2,000 - 3,000 EGP/month.
+    let monthlyRent;
+    const is10th = is10thOfRamadanLocation(state.lat, state.lon, selectedPlaceMeta.label);
+    if (isLand) {
+      monthlyRent = (cashTotal * 0.025) / 12;
+    } else if (pricing.countryName === "مصر" && is10th) {
+      // Calibrated: 90m² standard finished apartment ≈ 3,000 EGP/mo → 120m² ≈ 4,000 EGP/mo
+      const baseMonthly10th = 3000 * (area / 90) * yearMultiplier * calibration;
+      const rentEnv = { urban: 1.05, desert_new_city: 0.94, rural: 0.88 }[state.environment_type] || 1.0;
+      const rentFin = { unfinished: 0.72, semi_finished: 0.86, finished: 1.00, super_lux: 1.38 }[state.finishing] || 1.0;
+      monthlyRent = baseMonthly10th
+        * rentEnv
+        * rentFin
+        * SRV[state.nearby_services]
+        * (state.property_type === "house" ? 1.45 : 1.0)
+        * (UTIL_FACTOR[state.utilities_gas_water] || 1.0)
+        * directServicesFactor
+        * (state.has_elevator ? 1.08 : 0.96);
+    } else {
+      monthlyRent = (cashTotal * pricing.rentYield) / 12;
+    }
+    if (aiSig.hasSignal && aiSig.avgRentSqm && !isLand) {
+      const rWeight = Math.min(0.30, 0.08 + aiSig.samples * 0.03);
+      monthlyRent = monthlyRent * (1 - rWeight) + (aiSig.avgRentSqm * area) * rWeight;
+    }
+    const rentMonths = Math.max(1, parseInt(document.getElementById("rental_months").value, 10) || 12);
+    const totalRentForMonths = monthlyRent * rentMonths;
+
+    lastValuation = {
+      label: selectedPlaceMeta.label,
+      area,
+      totalLocal: state.deal_type === "rent" ? monthlyRent : displayTotal,
+      dealType: state.deal_type,
+      payment: state.deal_type === "rent"
+        ? `إيجار (على ${rentMonths} شهر)`
+        : (state.payment_mode === "cash" ? "كاش" : `تقسيط على ${instMonths} شهر`)
+    };
+
+    document.getElementById("resultCard").style.display = "block";
+    const aiEl = document.getElementById("resAiLearning");
+    if (aiEl) aiEl.innerText = aiBlendNote;
+    document.getElementById("resLocation").innerText = `${selectedPlaceMeta.label} (${pricing.tier}) — سنة ${selectedYear} — ${state.deal_type === 'rent' ? `إيجار على ${rentMonths} شهر` : (state.payment_mode === 'installment' ? `تمليك تقسيط على ${instMonths} شهر` : (isLand ? 'أرض فضاء (بدون خصم مرافق مبنى)' : 'تمليك كاش'))}`;
+    document.getElementById("resCoords").innerText = `${state.lat.toFixed(6)}, ${state.lon.toFixed(6)} • عملة البلد الأصلية: ${localCode}`;
+    document.getElementById("resMapLink").href = `https://www.google.com/maps?q=${state.lat},${state.lon}`;
+
+    if (state.deal_type === "rent") {
+      document.getElementById("resMainLabel").innerText = `إجمالي الإيجار (على ${rentMonths} شهر)`;
+      document.getElementById("resEstPrice").innerText = formatFromLocalCurrency(totalRentForMonths, localCode);
+      document.getElementById("resSecondLabel").innerText = "الإيجار الشهري التقديري";
+      document.getElementById("resRangePrice").innerText = `${formatFromLocalCurrency(monthlyRent, localCode)} / شهر`;
+      document.getElementById("resThirdLabel").innerText = `مدة الإيجار المحددة`;
+      document.getElementById("resSqmPrice").innerText = `${rentMonths} شهر`;
+      document.getElementById("resFourthLabel").innerText = "سعر المتر الإيجاري (شهري)";
+      document.getElementById("resRentEst").innerText = `${formatFromLocalCurrency(monthlyRent / area, localCode)} / م²`;
+    } else if (state.payment_mode === "installment") {
+      document.getElementById("resMainLabel").innerText = labelMain;
+      document.getElementById("resEstPrice").innerText = formatFromLocalCurrency(displayTotal, localCode);
+      document.getElementById("resSecondLabel").innerText = `القسط الشهري (على ${instMonths} شهر)`;
+      document.getElementById("resRangePrice").innerText = `${formatFromLocalCurrency(monthlyInst, localCode)} / شهر`;
+      document.getElementById("resThirdLabel").innerText = "مدة التقسيط بالشهور";
+      document.getElementById("resSqmPrice").innerText = `${instMonths} شهر`;
+      document.getElementById("resFourthLabel").innerText = "الإيجار الشهري المتوقع";
+      document.getElementById("resRentEst").innerText = `${formatFromLocalCurrency(monthlyRent, localCode)} / شهر`;
+    } else {
+      document.getElementById("resMainLabel").innerText = labelMain;
+      document.getElementById("resEstPrice").innerText = formatFromLocalCurrency(displayTotal, localCode);
+      document.getElementById("resSecondLabel").innerText = "النطاق السعري المتوقع";
+      document.getElementById("resRangePrice").innerText = `${formatFromLocalCurrency(displayTotal * 0.9, localCode)} — ${formatFromLocalCurrency(displayTotal * 1.1, localCode)}`;
+      document.getElementById("resThirdLabel").innerText = "سعر المتر الفعلي";
+      document.getElementById("resSqmPrice").innerText = `${formatFromLocalCurrency(displayTotal / area, localCode)} / م²`;
+      document.getElementById("resFourthLabel").innerText = "الإيجار الشهري المتوقع";
+      document.getElementById("resRentEst").innerText = `${formatFromLocalCurrency(monthlyRent, localCode)} / شهر`;
+    }
+  }
+
+  // ===== USER ACCOUNTS, OTP VERIFICATION & MARKETPLACE =====
+
+  // ===== VIRTUAL NUMBER MASKING & COMMISSION TRACKER =====
+  const DEALS_KEY = "gl_platform_deals_v1";
+  let activeDealPost = null;
+
+  function getOrCreateVirtualNumber(seedStr) {
+    const clean = String(seedStr || "user");
+    let hash = 0;
+    for (let i = 0; i < clean.length; i++) {
+      hash = ((hash << 5) - hash) + clean.charCodeAt(i);
+      hash |= 0;
+    }
+    const code = String(Math.abs(hash) % 90000 + 10000);
+    return `0900-${code}`;
+  }
+
+  function maskRealContact(contact) {
+    if (!contact) return "مخفي لحماية الصفقة";
+    return "رقم داخلي فقط (مخفي)";
+  }
+
+  function loadDealsLog() {
+    try { return JSON.parse(localStorage.getItem(DEALS_KEY) || "[]"); }
+    catch (_) { return []; }
+  }
+
+  function updateCommissionPreview() {
+    const amt = parseFloat(document.getElementById("vdDealAmount").value) || 0;
+    const pct = parseFloat(document.getElementById("vdCommissionPct").value) || 0;
+    const comm = (amt * pct) / 100;
+    document.getElementById("vdCommissionPreview").innerHTML =
+      `العمولة المستحقة للمنصة (${pct}%): <strong>${comm.toLocaleString("en-US")}</strong> — يتم حفظها في سجل المعاملات.`;
+  }
+
+  function openVirtualDealModal(postId) {
+    const post = posts.find(p => String(p.id) === String(postId));
+    if (!post) return;
+    activeDealPost = post;
+    const vNum = post.virtualPhone || getOrCreateVirtualNumber(post.author + post.id);
+    document.getElementById("vdTargetInfo").innerHTML =
+      `الإعلان: <strong>${post.title}</strong> • الطرف الآخر: <strong>${post.author}</strong> • رقم المنصة: <span class="virtual-badge">${vNum}</span>`;
+    document.getElementById("vdDealAmount").value = Number(post.price) || 0;
+    document.getElementById("vdMessage").value = "";
+    updateCommissionPreview();
+    renderDealsLog();
+    document.getElementById("virtualDealModal").style.display = "flex";
+  }
+
+  function closeVirtualDealModal() {
+    document.getElementById("virtualDealModal").style.display = "none";
+    activeDealPost = null;
+  }
+
+  function simulateVirtualCall() {
+    if (!activeDealPost) return;
+    const vNum = activeDealPost.virtualPhone || getOrCreateVirtualNumber(activeDealPost.author + activeDealPost.id);
+    alert(`📞 جاري الاتصال الداخلي عبر المنصة بالرقم ${vNum}...
+الرقم الحقيقي للطرفين يظل مخفياً لحماية العمولة.`);
+  }
+
+  function confirmDealAndCommission() {
+    if (!activeDealPost) return;
+    const msg = document.getElementById("vdMessage").value.trim() || "طلب معاينة وتفاوض عبر المنصة";
+    const amt = parseFloat(document.getElementById("vdDealAmount").value) || 0;
+    const pct = parseFloat(document.getElementById("vdCommissionPct").value) || 2.5;
+    const commission = (amt * pct) / 100;
+    const deals = loadDealsLog();
+    deals.unshift({
+      id: Date.now(),
+      postTitle: activeDealPost.title,
+      counterparty: activeDealPost.author,
+      virtualPhone: activeDealPost.virtualPhone || getOrCreateVirtualNumber(activeDealPost.author + activeDealPost.id),
+      buyer: currentUser ? currentUser.name : "زائر",
+      message: msg,
+      amount: amt,
+      pct,
+      commission,
+      date: new Date().toISOString().slice(0, 10)
+    });
+    localStorage.setItem(DEALS_KEY, JSON.stringify(deals));
+    renderDealsLog();
+    alert(`✓ تم تسجيل المعاملة والعمولة (${commission.toLocaleString("en-US")}) بنجاح!`);
+  }
+
+  function renderDealsLog() {
+    const el = document.getElementById("dealsLogList");
+    if (!el) return;
+    const deals = loadDealsLog();
+    if (!deals.length) {
+      el.innerHTML = `<div style="color:var(--muted);font-size:12px;">لا توجد صفقات مسجلة بعد.</div>`;
+      return;
+    }
+    el.innerHTML = deals.map(d => `
+      <div class="deal-log-card">
+        <div><strong>${d.postTitle}</strong> — <span class="virtual-badge">${d.virtualPhone}</span></div>
+        <div style="color:#cbd5e1;margin-top:4px;">${d.message}</div>
+        <div style="color:#6ee7b7;margin-top:4px;font-weight:700;">
+          قيمة الصفقة: ${Number(d.amount).toLocaleString("en-US")} | عمولة المنصة (${d.pct}%): ${Number(d.commission).toLocaleString("en-US")} | ${d.date}
+        </div>
+      </div>
+    `).join("");
+  }
+
+
+  // ===== v30: PLANS, QUOTA, BRAND NAME, OFFICE GROUPS, CHAT & CALL =====
+  const PLANS_CATALOG = [
+    { id: "free", name: "مجاني (تجريبي)", price: "0", quota: 2, desc: "استعمال مجاني لمرة أو مرتين لتجربة التقييم والسوق." },
+    { id: "individual", name: "باقة الفرد / العامل العادي", price: "199", quota: 50, desc: "مناسبة للأفراد والوسطاء المستقلين مع شات واتصال داخلي." },
+    { id: "small_office", name: "باقة مكتب صغير", price: "699", quota: 300, desc: "مجموعة مكتب حتى 5 أفراد بمساحة معزولة." },
+    { id: "realty_office", name: "باقة مكتب عقارات", price: "1499", quota: 1200, desc: "إدارة فريق كامل + تقارير تقييم + تتبع عمولات." },
+    { id: "enterprise_office", name: "باقة مكتب عقارات كبير", price: "2999", quota: 99999, desc: "فروع متعددة + صلاحيات موسعة + أولوية ظهور." }
+  ];
+
+  const BRAND_KEY = "gl_brand_name_v1";
+  const USAGE_KEY = "gl_free_usage_count_v1";
+  const CHATS_KEY = "gl_internal_chats_v1";
+
+  let currentBrandName = localStorage.getItem(BRAND_KEY) || "ميجولات العقارية";
+  let freeUsageCount = parseInt(localStorage.getItem(USAGE_KEY) || "0", 10) || 0;
+  let activeChatPost = null;
+  let callInterval = null;
+  let callSeconds = 0;
+  let callMuted = false;
+
+  function applyBrandName() {
+    const el = document.getElementById("brandNameBadge");
+    if (el) el.innerText = `${currentBrandName} • Migolat`;
+    const inp = document.getElementById("customBrandInput");
+    if (inp) inp.value = currentBrandName;
+    document.title = `${currentBrandName} — التقييم العقاري العالمي والسوق`;
+  }
+
+  function saveBrandName() {
+    const val = (document.getElementById("customBrandInput").value || "").trim();
+    if (!val) return alert("اكتب اسم المنصة أولاً");
+    currentBrandName = val;
+    localStorage.setItem(BRAND_KEY, currentBrandName);
+    applyBrandName();
+    alert(`✓ تم حفظ اسم المنصة: ${currentBrandName}`);
+  }
+
+  // ===== v31: PAID SUBSCRIPTIONS via Vodafone Cash (signed activation codes) =====
+  const PAYMENT_CONFIG = {
+    ownerPhone: "01007968078",          // رقم فودافون كاش (ونفس الرقم للواتساب)
+    currencyLabel: "ج.م",
+    planDays: 30,
+    publicKeyJwk: {"kty":"EC","crv":"P-256","x":"SbYhW2Ps5vHfV6Jkh1JFbfGiavWzYgLPR5TbbTchlDk","y":"j92k4uDoqSd8hJJD4UFl7Lk9X2QMuFKTfOUoyCMgKHY"}
+  };
+  const PAY_REQ_KEY = "gl_pay_requests_v1";
+  const SUB_KEY_PREFIX = "gl_sub_codes_v1_";
+  let verifiedSub = null; // { planId, endsAt } — computed only from signed codes
+
+  function b64uEncode(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = ""; bytes.forEach(b => bin += String.fromCharCode(b));
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function b64uToBytes(s) {
+    s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "=";
+    const bin = atob(s); const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function b64uDecodeJson(s) { return JSON.parse(new TextDecoder().decode(b64uToBytes(s))); }
+  function normPhone(s) { return String(s || "").replace(/[^\d]/g, "").replace(/^2(?=01)/, "").replace(/^00?2(?=01)/, ""); }
+  function intlOwnerPhone() { return "20" + PAYMENT_CONFIG.ownerPhone.replace(/\D/g, "").replace(/^0/, ""); }
+  function fmtDate(ts) { return new Date(ts).toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" }); }
+
+  async function verifyActivationCode(code) {
+    if (!window.crypto || !crypto.subtle) throw new Error("افتح المنصة من متصفح عادي (Chrome أو Safari) عشان التحقق يشتغل.");
+    const parts = String(code || "").trim().split(".");
+    if (parts.length !== 3 || parts[0] !== "MGL1") throw new Error("شكل الكود غير صحيح.");
+    const key = await crypto.subtle.importKey("jwk", PAYMENT_CONFIG.publicKeyJwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+    const ok = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, b64uToBytes(parts[2]), new TextEncoder().encode(parts[1]));
+    if (!ok) throw new Error("الكود غير صحيح أو مش صادر من المنصة.");
+    return b64uDecodeJson(parts[1]); // { r, u, p, iat, days }
+  }
+
+  function loadSubCodes() {
+    if (!currentUser) return [];
+    try { return JSON.parse(localStorage.getItem(SUB_KEY_PREFIX + normPhone(currentUser.email)) || "[]"); } catch (_) { return []; }
+  }
+  function saveSubCodes(list) {
+    localStorage.setItem(SUB_KEY_PREFIX + normPhone(currentUser.email), JSON.stringify(list));
+  }
+
+  // يحسب الاشتراك الفعّال من الأكواد الموقّعة فقط (التعديل اليدوي في التخزين لا يفيد)
+  async function restoreSubscription() {
+    localSub = null; localHistory = [];
+    if (currentUser) {
+      const seen = new Set(), valid = [];
+      for (const code of loadSubCodes()) {
+        try {
+          const d = await verifyActivationCode(code);
+          if (normPhone(d.u) !== normPhone(currentUser.email) || seen.has(d.r)) continue;
+          seen.add(d.r); valid.push(d);
+        } catch (_) {}
+      }
+      valid.sort((a, b) => a.iat - b.iat);
+      let end = 0; const segs = [];
+      for (const d of valid) { const start = Math.max(end, d.iat); end = start + d.days * 86400000; segs.push({ start, end, planId: d.p }); }
+      localHistory = valid.map((d, i) => ({ ...d, start: segs[i].start, end: segs[i].end }));
+      const now = Date.now();
+      const cur = segs.find(x => x.start <= now && now < x.end);
+      if (cur) localSub = { planId: cur.planId, endsAt: end > cur.end ? segs[segs.length - 1].end : cur.end, lastEnd: end };
+    }
+    mergeSub();
+    refreshPlanUi();
+  }
+
+  function refreshPlanUi() { renderPlansGrid(); renderUserArea(); renderSubExtras(); }
+
+  function getActivePlan() {
+    if (verifiedSub && verifiedSub.endsAt > Date.now()) {
+      return PLANS_CATALOG.find(p => p.id === verifiedSub.planId) || PLANS_CATALOG[0];
+    }
+    return PLANS_CATALOG[0];
+  }
+
+  function updateQuotaBadge() {
+    const el = document.getElementById("usageQuotaBadge");
+    if (!el) return;
+    const plan = getActivePlan();
+    if (plan.id !== "free") {
+      const lf = quotaLeft(plan);
+      el.innerText = `الباقة النشطة: ${plan.name} — حتى ${fmtDate(verifiedSub.lastEnd || verifiedSub.endsAt)}${lf === null ? "" : " — المتبقي: " + lf}`;
+      return;
+    }
+    const left = (authToken && serverPlan && serverPlan.plan_id === "free") ? serverPlan.left : Math.max(0, 2 - freeUsageCount);
+    el.innerText = `الاستخدام المجاني المتبقي: ${left} / 2`;
+  }
+
+  function renderPlansGrid() {
+    const grid = document.getElementById("plansGrid");
+    if (!grid) return;
+    const active = getActivePlan();
+    grid.innerHTML = PLANS_CATALOG.map(p => {
+      const isAct = active.id === p.id;
+      const isFree = p.id === "free";
+      let btn;
+      if (isFree) {
+        btn = `<button type="button" class="btn btn-ghost" disabled>${isAct ? "الباقة الحالية ✓" : "الباقة الأساسية"}</button>`;
+      } else {
+        btn = `<button type="button" class="btn ${isAct ? "btn-emerald" : "btn-gold"}" onclick="openPaymentModal('${p.id}')">${isAct ? "تجديد / إضافة شهر 🔄" : "اشتراك بالباقة"}</button>`;
+      }
+      return `
+        <div class="plan-card ${isAct ? "active-plan" : ""}">
+          <div>
+            <div style="font-weight:800;color:var(--gold-light);font-size:14px;">${p.name} ${isAct && !isFree ? "✓" : ""}</div>
+            <div style="font-size:18px;font-weight:800;color:#4ade80;margin:4px 0;">${isFree ? "مجاناً (مرتان)" : `${Number(p.price).toLocaleString("en-US")} ${PAYMENT_CONFIG.currencyLabel} / شهر`}</div>
+            <div style="font-size:12px;color:#cbd5e1;line-height:1.5;">${p.desc}</div>
+          </div>
+          ${btn}
+        </div>
+      `;
+    }).join("");
+    updateQuotaBadge();
+  }
+
+  // ---------- نافذة الدفع ----------
+  let payPlanId = null;
+
+  function openPaymentModal(planId) {
+    if (!currentUser) {
+      alert("سجّل حسابك أولاً عشان تقدر تشترك في الباقات.");
+      openAuthModal();
+      return;
+    }
+    const plan = PLANS_CATALOG.find(p => p.id === planId);
+    if (!plan || plan.id === "free") return;
+    payPlanId = planId;
+    document.getElementById("payPlanTitle").innerText = `💎 الاشتراك في ${plan.name}`;
+    document.getElementById("payAmount").innerText = `${Number(plan.price).toLocaleString("en-US")} ${PAYMENT_CONFIG.currencyLabel}`;
+    document.getElementById("payNumber").innerText = PAYMENT_CONFIG.ownerPhone;
+    document.getElementById("paySender").value = normPhone(currentUser.email).length === 11 ? normPhone(currentUser.email) : "";
+    document.getElementById("payTxRef").value = "";
+    document.getElementById("payCodeInput").value = "";
+    document.getElementById("payMsg").innerText = "";
+    document.getElementById("payAgree").checked = false;
+    document.getElementById("payMsg").style.color = "#fca5a5";
+    document.getElementById("payNotifyBtn").style.display = "none";
+    renderPendingRequest();
+    document.getElementById("payModal").style.display = "flex";
+    if (authToken) refreshFromServer(true).then(renderPendingRequest);
+  }
+  function closePaymentModal() { document.getElementById("payModal").style.display = "none"; }
+
+  function copyText(txt, okMsg) {
+    const done = () => alert(okMsg || "تم النسخ ✓");
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, () => prompt("انسخ من هنا:", txt));
+    else prompt("انسخ من هنا:", txt);
+  }
+  function copyPayNumber() { copyText(PAYMENT_CONFIG.ownerPhone, "تم نسخ رقم فودافون كاش ✓"); }
+
+  function loadPayRequests() { try { return JSON.parse(localStorage.getItem(PAY_REQ_KEY) || "[]"); } catch (_) { return []; } }
+
+  function buildPaymentRequest() {
+    const plan = PLANS_CATALOG.find(p => p.id === payPlanId);
+    const sender = normPhone(document.getElementById("paySender").value);
+    const txRef = document.getElementById("payTxRef").value.trim();
+    if (!document.getElementById("payAgree").checked) { alert("لازم توافق على الشروط وسياسة الاسترداد الأول."); return null; }
+    if (!/^01[0125]\d{8}$/.test(sender)) { alert("اكتب رقم المحفظة اللي حولت منها (11 رقم، مثال 010xxxxxxxx)."); return null; }
+    if (txRef.length < 6) { alert("اكتب رقم العملية اللي وصلك في رسالة فودافون كاش بعد التحويل."); return null; }
+    const rid = Array.from(crypto.getRandomValues(new Uint8Array(5))).map(b => b.toString(36).padStart(2, "0")).join("").slice(0, 8).toUpperCase();
+    const req = { r: rid, u: normPhone(currentUser.email), n: currentUser.name, p: plan.id, a: Number(plan.price), s: sender, t: txRef, d: new Date().toISOString() };
+    const list = loadPayRequests(); list.unshift(req);
+    localStorage.setItem(PAY_REQ_KEY, JSON.stringify(list.slice(0, 20)));
+    return req;
+  }
+
+  function requestMessageText(req) {
+    const plan = PLANS_CATALOG.find(p => p.id === req.p);
+    return [
+      "طلب اشتراك جديد 💎",
+      `الباقة: ${plan ? plan.name : req.p}`,
+      `المبلغ: ${req.a} ${PAYMENT_CONFIG.currencyLabel}`,
+      `الاسم: ${req.n}`,
+      `رقم الحساب: ${req.u}`,
+      `حوّلت من محفظة: ${req.s}`,
+      `رقم العملية: ${req.t}`,
+      `كود الطلب: ${b64uEncode(JSON.stringify(req))}`
+    ].join("\n");
+  }
+
+  function sendPaymentProof() {
+    const req = buildPaymentRequest();
+    if (!req) return;
+    const text = requestMessageText(req);
+    renderPendingRequest();
+    window.open(`https://wa.me/${intlOwnerPhone()}?text=${encodeURIComponent(text)}`, "_blank");
+    document.getElementById("payMsg").innerText = "✓ اتسجل طلبك. لو الواتساب ماتفتحش اضغط (نسخ رسالة الطلب) وابعتها يدوي. هيوصلك كود التفعيل بعد التأكد من التحويل.";
+  }
+  function copyRequestMessage() {
+    const req = buildPaymentRequest();
+    if (!req) return;
+    renderPendingRequest();
+    copyText(requestMessageText(req), "تم نسخ رسالة الطلب ✓ ابعتها على واتساب لرقم المنصة.");
+  }
+
+  function renderPendingRequest() {
+    const box = document.getElementById("payPending");
+    const lab = { pending: "⏳ قيد المراجعة", approved: "✅ اتفعّل", rejected: "❌ مرفوض" };
+    let html = "";
+    const sr = (serverRequests || []).slice(0, 4);
+    if (sr.length) {
+      html += `<div class="group-label">طلباتك</div>` + sr.map(r => {
+        const pl = PLANS_CATALOG.find(p => p.id === r.plan_id);
+        return `<div style="font-size:12px;color:#cbd5e1;padding:5px 0;border-bottom:1px dashed var(--border-soft);">#${r.id} — ${pl ? pl.name : r.plan_id} — ${r.amount} ${PAYMENT_CONFIG.currencyLabel} — عملية ${r.tx_ref} — <b>${lab[r.status] || r.status}</b></div>`;
+      }).join("");
+    }
+    const mine = loadPayRequests().filter(r => currentUser && r.u === normPhone(currentUser.email)).slice(0, 3);
+    if (mine.length) {
+      html += `<div class="group-label" style="margin-top:8px;">طلبات الطريقة البديلة</div>` + mine.map(r => {
+        const pl = PLANS_CATALOG.find(p => p.id === r.p);
+        return `<div style="font-size:12px;color:#cbd5e1;padding:5px 0;border-bottom:1px dashed var(--border-soft);">#${r.r} — ${pl ? pl.name : r.p} — ${r.a} ${PAYMENT_CONFIG.currencyLabel} — عملية ${r.t}
+          <button type="button" class="btn btn-ghost" style="padding:2px 8px;font-size:11px;" onclick="resendRequest('${r.r}')">إعادة إرسال</button></div>`;
+      }).join("");
+    }
+    box.innerHTML = html;
+  }
+  function resendRequest(rid) {
+    const req = loadPayRequests().find(r => r.r === rid);
+    if (req) window.open(`https://wa.me/${intlOwnerPhone()}?text=${encodeURIComponent(requestMessageText(req))}`, "_blank");
+  }
+
+  async function activateWithCode() {
+    const msg = document.getElementById("payMsg");
+    const code = document.getElementById("payCodeInput").value.trim();
+    if (!code) { msg.innerText = "الصق كود التفعيل الأول."; return; }
+    try {
+      const d = await verifyActivationCode(code);
+      if (normPhone(d.u) !== normPhone(currentUser.email)) throw new Error("الكود ده لحساب تاني مش حسابك.");
+      if (!PLANS_CATALOG.find(p => p.id === d.p)) throw new Error("الباقة في الكود غير معروفة.");
+      if (Date.now() > d.iat + 30 * 86400000) throw new Error("الكود منتهي الصلاحية، كلّمنا نصدر لك كود جديد.");
+      const list = loadSubCodes();
+      for (const c of list) { try { if ((await verifyActivationCode(c)).r === d.r) throw new Error("الكود ده اتستخدم قبل كده."); } catch (e) { if (e.message.includes("اتستخدم")) throw e; } }
+      list.push(code);
+      saveSubCodes(list);
+      await restoreSubscription();
+      msg.innerText = "";
+      closePaymentModal();
+      alert(`✓ تم تفعيل ${getActivePlan().name} حتى ${fmtDate(verifiedSub.lastEnd || verifiedSub.endsAt)}`);
+    } catch (e) {
+      msg.innerText = "❌ " + e.message;
+    }
+  }
+
+  // ===== v32: receipts, expiry banner, paid quotas, terms, password hashing =====
+  let subHistory = [];
+
+  async function hashPassword(pw, salt) {
+    if (!window.crypto || !crypto.subtle) return null;
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(salt) + ":" + String(pw)));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  function paidUsageKey() {
+    const d = new Date();
+    return `gl_paid_usage_v1_${normPhone(currentUser.email)}_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  }
+  function paidUsageCount() { return currentUser ? (parseInt(localStorage.getItem(paidUsageKey()) || "0", 10) || 0) : 0; }
+  function paidUsageLeft(plan) { return plan.quota >= 99999 ? null : Math.max(0, plan.quota - paidUsageCount()); }
+  function consumePaidUsage(plan) {
+    if (plan.quota >= 99999) return true;
+    const used = paidUsageCount();
+    if (used >= plan.quota) {
+      alert(`استهلكت حد الباقة لهذا الشهر (${plan.quota} تقييم). جدّد أو رقّي باقتك من تبويب الباقات، أو انتظر أول الشهر الجاي.`);
+      switchTab("plans");
+      return false;
+    }
+    localStorage.setItem(paidUsageKey(), String(used + 1));
+    updateQuotaBadge();
+    return true;
+  }
+
+  function renderSubExtras() {
+    const now = Date.now();
+    const lastEnd = subHistory.length ? Math.max(...subHistory.map(h => h.end)) : 0;
+    let msg = "";
+    if (verifiedSub && verifiedSub.endsAt > now) {
+      const daysLeft = Math.ceil(((verifiedSub.lastEnd || verifiedSub.endsAt) - now) / 86400000);
+      if (daysLeft <= 5) msg = `⏳ باقتك (${getActivePlan().name}) هتنتهي بعد ${daysLeft} يوم (${fmtDate(verifiedSub.lastEnd || verifiedSub.endsAt)}). جدّد من تبويب الباقات عشان ما يتوقفش استخدامك.`;
+    } else if (lastEnd && lastEnd <= now) {
+      msg = `⚠️ انتهى اشتراكك في ${fmtDate(lastEnd)} ورجعت للباقة المجانية. جدّد من تبويب الباقات.`;
+    }
+    const g = document.getElementById("subGlobalBanner");
+    if (g) {
+      g.style.display = msg ? "flex" : "none";
+      document.getElementById("subGlobalText").innerText = msg;
+    }
+    const ex = document.getElementById("subExtras");
+    if (!ex) return;
+    const plan = getActivePlan();
+    let html = "";
+    if (plan.id !== "free") {
+      const left = quotaLeft(plan);
+      html += `<div class="status-pill" style="width:auto;margin-top:10px;">المتبقي من تقييمات هذا الشهر: ${left === null ? "غير محدود" : left + " / " + plan.quota}</div>`;
+    }
+    if (subHistory.length) {
+      html += `<div style="margin-top:10px;"><div class="group-label">🧾 إيصالات اشتراكاتك</div>` +
+        subHistory.slice().reverse().map(h => {
+          const pl = PLANS_CATALOG.find(p => p.id === h.p);
+          return `<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12.5px;color:#cbd5e1;padding:5px 0;border-bottom:1px dashed var(--border-soft);">
+            <span>${pl ? pl.name : h.p} — ${fmtDate(h.start)} ← ${fmtDate(h.end)}</span>
+            <button type="button" class="btn btn-ghost" style="padding:3px 10px;font-size:11.5px;" onclick="openReceipt('${h.r}')">عرض الإيصال</button></div>`;
+        }).join("") + `</div>`;
+    }
+    html += `<div style="margin-top:10px;font-size:12px;"><a href="#" onclick="openTermsModal();return false;" style="color:var(--gold-light);">📜 الشروط والأحكام • الخصوصية • سياسة الدفع والاسترداد</a></div>`;
+    ex.innerHTML = html;
+  }
+
+  function openReceipt(rid) {
+    const h = subHistory.find(x => x.r === rid);
+    if (!h || !currentUser) return;
+    const pl = PLANS_CATALOG.find(p => p.id === h.p);
+    const srvReq = serverRequests.find(r => r.id === rid);
+    const req = loadPayRequests().find(r => r.r === rid) || (srvReq ? { t: srvReq.tx_ref } : null);
+    const row = (a, b) => `<tr><td style="padding:7px 4px;color:#555;border-bottom:1px solid #ddd;width:38%;">${a}</td><td style="padding:7px 4px;border-bottom:1px solid #ddd;font-weight:700;">${b}</td></tr>`;
+    document.getElementById("receiptBody").innerHTML = `
+      <div style="text-align:center;margin-bottom:10px;">
+        <div style="font-size:20px;font-weight:800;">${currentBrandName}</div>
+        <div style="font-size:13px;color:#555;">إيصال اشتراك</div>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:13.5px;">
+        ${row("رقم الإيصال", "MGL-" + h.r)}
+        ${row("تاريخ الإصدار", fmtDate(h.iat))}
+        ${row("اسم العميل", currentUser.name)}
+        ${row("رقم الحساب", normPhone(currentUser.email))}
+        ${row("الباقة", pl ? pl.name : h.p)}
+        ${row("المبلغ", h.gift ? "هدية مجانية 🎁" : (pl ? Number(pl.price).toLocaleString("en-US") + " " + PAYMENT_CONFIG.currencyLabel : "—"))}
+        ${row("طريقة الدفع", h.gift ? "—" : "فودافون كاش" + (req ? " — رقم العملية " + req.t : ""))}
+        ${row("مدة الاشتراك", `${h.days} يوم: من ${fmtDate(h.start)} إلى ${fmtDate(h.end)}`)}
+      </table>
+      <div style="font-size:11.5px;color:#666;margin-top:10px;text-align:center;">شكراً لاشتراكك. للاستفسار: ${PAYMENT_CONFIG.ownerPhone}</div>`;
+    document.getElementById("receiptModal").style.display = "flex";
+  }
+  function closeReceipt() { document.getElementById("receiptModal").style.display = "none"; document.body.classList.remove("print-receipt"); }
+  function printReceipt() { document.body.classList.add("print-receipt"); window.print(); setTimeout(() => document.body.classList.remove("print-receipt"), 500); }
+
+  function openTermsModal() {
+    document.getElementById("termsContact").innerText = PAYMENT_CONFIG.ownerPhone;
+    document.getElementById("termsModal").style.display = "flex";
+  }
+  function closeTermsModal() { document.getElementById("termsModal").style.display = "none"; }
+
+  // ===== v33: حسابات واشتراكات وحدود الباقات من السيرفر (Cloudflare Worker) =====
+  const API_BASE = "https://migolat-api.on2006ar.workers.dev";
+  let authToken = localStorage.getItem("gl_token") || null;
+  let serverPlan = null, serverSub = null, serverHistory = [], serverRequests = [];
+  let localSub = null, localHistory = [];
+  let authMode = "register";
+  let lastServerRequest = null;
+
+  async function api(method, path, body) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 15000);
+    let r;
+    try {
+      r = await fetch(API_BASE + path, {
+        method,
+        headers: Object.assign({ "content-type": "application/json" }, authToken ? { authorization: "Bearer " + authToken } : {}),
+        body: body ? JSON.stringify(body) : undefined,
+        signal: ctrl.signal
+      });
+    } catch (_) {
+      clearTimeout(timer);
+      const err = new Error("تعذّر الاتصال بالسيرفر. اتأكد من النت وجرّب تاني.");
+      err.network = true;
+      throw err;
+    }
+    clearTimeout(timer);
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const err = new Error(j.message || ("خطأ " + r.status)); err.status = r.status; err.code = j.error; throw err; }
+    return j;
+  }
+
+  function mergeSub() {
+    const now = Date.now();
+    const cands = [localSub, serverSub].filter(s => s && s.endsAt > now).sort((a, b) => b.endsAt - a.endsAt);
+    verifiedSub = cands[0] || null;
+    const seen = new Set();
+    subHistory = serverHistory.concat(localHistory).filter(h => { if (seen.has(h.r)) return false; seen.add(h.r); return true; }).sort((a, b) => a.start - b.start);
+  }
+
+  function quotaLeft(plan) {
+    if (authToken && serverPlan && serverPlan.plan_id === plan.id) return serverPlan.left;
+    return paidUsageLeft(plan);
+  }
+
+  function setCurrentFromServer(user) {
+    const prev = currentUser || {};
+    currentUser = {
+      name: user.name, email: user.phone, verified: false, planId: "free",
+      virtualPhone: prev.virtualPhone || getOrCreateVirtualNumber(user.phone + user.name),
+      joinedAt: prev.joinedAt || new Date().toISOString()
+    };
+    localStorage.setItem("gl_current_user", JSON.stringify(currentUser));
+  }
+
+  function applyServerMe(d) {
+    setCurrentFromServer(d.user);
+    serverPlan = d.plan;
+    serverRequests = d.requests || [];
+    serverSub = d.plan.ends_at ? { planId: d.plan.plan_id, endsAt: d.plan.ends_at, lastEnd: d.plan.last_end || d.plan.ends_at } : null;
+    serverHistory = (d.plan.history || []).map(h => ({
+      r: h.request_id || ("G" + h.start), p: h.plan_id, start: h.start, end: h.end, iat: h.start,
+      days: Math.round((h.end - h.start) / 86400000), gift: !h.request_id
+    }));
+  }
+
+  function clearSession() {
+    authToken = null; localStorage.removeItem("gl_token");
+    currentUser = null; localStorage.removeItem("gl_current_user");
+    serverPlan = null; serverSub = null; serverHistory = []; serverRequests = [];
+    localSub = null; localHistory = [];
+    mergeSub();
+    renderUserArea(); renderPlansGrid(); renderSubExtras();
+  }
+
+  async function refreshFromServer(silent) {
+    if (!authToken) return false;
+    try {
+      const d = await api("GET", "/api/me");
+      applyServerMe(d);
+      await restoreSubscription();
+      return true;
+    } catch (e) {
+      if (e.status === 401) { clearSession(); if (!silent) alert("انتهت جلستك، سجّل دخول تاني."); return false; }
+      await restoreSubscription();
+      if (!silent) alert(e.message);
+      return false;
+    }
+  }
+
+  function initExtrasOnce() {
+    if (window.__extrasInit) return;
+    window.__extrasInit = true;
+    window.addEventListener("error", function (ev) { if (ev && ev.message) console.warn("Runtime guarded:", ev.message); });
+    const ua = navigator.userAgent || "", proto = window.location.protocol || "";
+    if (/FBAN|FBAV|Instagram|WhatsApp|Line|wv\)|WebView/i.test(ua) || proto === "content:" || proto === "file:") {
+      const n = document.getElementById("inAppMapNotice"); if (n) n.style.display = "block";
+    }
+    if (typeof updateCommissionPreview === "function") {
+      ["vdDealAmount", "vdCommissionPct"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && !el.dataset.bound) { el.dataset.bound = "1"; el.addEventListener("input", updateCommissionPreview); }
+      });
+    }
+  }
+
+  function initSession() {
+    initExtrasOnce();
+    if (authToken) refreshFromServer(true); else restoreSubscription();
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && authToken) refreshFromServer(true); });
+  }
+
+  // ---------- تسجيل / دخول ----------
+  function setAuthMode(m) {
+    authMode = m;
+    const reg = m === "register";
+    document.getElementById("authNameGroup").style.display = reg ? "block" : "none";
+    document.getElementById("authSubmitBtn").innerText = reg ? "إنشاء الحساب" : "دخول";
+    document.getElementById("authTabReg").className = "btn " + (reg ? "btn-gold" : "btn-ghost");
+    document.getElementById("authTabLogin").className = "btn " + (reg ? "btn-ghost" : "btn-gold");
+  }
+
+  async function submitAuth() {
+    const name = document.getElementById("authName").value.trim();
+    const phone = document.getElementById("authEmail").value.trim();
+    const pass = document.getElementById("authPass").value.trim();
+    const reg = authMode === "register";
+    if ((reg && !name) || !phone || !pass) return alert(reg ? "اكتب الاسم ورقم الموبايل وكلمة السر." : "اكتب رقم الموبايل وكلمة السر.");
+    const btn = document.getElementById("authSubmitBtn");
+    btn.disabled = true;
+    try {
+      const d = await api("POST", reg ? "/api/register" : "/api/login", reg ? { name, phone, password: pass } : { phone, password: pass });
+      authToken = d.token;
+      localStorage.setItem("gl_token", authToken);
+      setCurrentFromServer(d.user);
+      document.getElementById("authPass").value = "";
+      closeAuthModal();
+      initExtrasOnce();
+      await refreshFromServer(true);
+      renderUserArea();
+      if (typeof renderPosts === "function") renderPosts();
+    } catch (e) {
+      alert(e.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // ---------- التقييم مع حدود السيرفر ----------
+  async function requestValuation() {
+    const plan = getActivePlan();
+    const useServer = !!(authToken && currentUser && serverPlan && serverPlan.plan_id === plan.id);
+    if (!useServer) { calculateValuation(); return; }
+    try {
+      const r = await api("POST", "/api/usage/consume");
+      serverPlan.used = (serverPlan.used || 0) + 1;
+      serverPlan.left = r.left;
+      updateQuotaBadge(); renderSubExtras();
+      calculateValuation(true);
+    } catch (e) {
+      if (e.code === "quota_exhausted") { alert(e.message); switchTab("plans"); refreshFromServer(true); return; }
+      if (e.status === 401) { clearSession(); alert("انتهت جلستك، سجّل دخول تاني."); openAuthModal(); return; }
+      if (e.network) { calculateValuation(); return; } // السيرفر مش متاح: نكمل بالعدّاد المحلي
+      alert(e.message);
+    }
+  }
+
+  // ---------- طلب الاشتراك من السيرفر ----------
+  async function submitServerRequest() {
+    const msg = document.getElementById("payMsg");
+    if (!document.getElementById("payAgree").checked) { alert("لازم توافق على الشروط وسياسة الاسترداد الأول."); return; }
+    if (!authToken) { alert("سجّل دخول بحسابك الأول."); closePaymentModal(); openAuthModal(); return; }
+    const sender = normPhone(document.getElementById("paySender").value);
+    const txRef = document.getElementById("payTxRef").value.trim();
+    if (!/^01[0125]\d{8}$/.test(sender)) { alert("اكتب رقم المحفظة اللي حولت منها (11 رقم، مثال 010xxxxxxxx)."); return; }
+    if (txRef.length < 6) { alert("اكتب رقم العملية اللي وصلك في رسالة فودافون كاش بعد التحويل."); return; }
+    const btn = document.getElementById("paySubmitBtn");
+    btn.disabled = true;
+    msg.style.color = "#cbd5e1"; msg.innerText = "جاري إرسال طلبك...";
+    try {
+      const r = await api("POST", "/api/pay-request", { plan_id: payPlanId, sender, tx_ref: txRef });
+      lastServerRequest = { id: r.request_id, plan_id: payPlanId, sender, tx: txRef };
+      msg.style.color = "#6ee7b7";
+      msg.innerText = `✓ طلبك اتسجل (رقم ${r.request_id}). هتتفعل باقتك بعد ما نتأكد من وصول التحويل. اضغط (نبّه صاحب المنصة) عشان نراجعه أسرع، وبعدها (تحديث حالة اشتراكي).`;
+      document.getElementById("payNotifyBtn").style.display = "inline-block";
+      await refreshFromServer(true);
+      renderPendingRequest();
+    } catch (e) {
+      msg.style.color = "#fca5a5";
+      if (e.status === 401) { clearSession(); msg.innerText = "❌ انتهت جلستك، سجّل دخول تاني."; }
+      else msg.innerText = "❌ " + e.message + (e.network ? "\nتقدر تستخدم الطريقة البديلة (كود التفعيل) تحت." : "");
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function notifyOwnerWhatsapp() {
+    const r = lastServerRequest;
+    if (!r || !currentUser) return;
+    const pl = PLANS_CATALOG.find(p => p.id === r.plan_id);
+    const text = [
+      "طلب اشتراك جديد 💎",
+      `الباقة: ${pl ? pl.name : r.plan_id}`,
+      `المبلغ: ${pl ? pl.price : ""} ${PAYMENT_CONFIG.currencyLabel}`,
+      `الاسم: ${currentUser.name}`,
+      `رقم الحساب: ${normPhone(currentUser.email)}`,
+      `حوّلت من: ${r.sender}`,
+      `رقم العملية: ${r.tx}`,
+      `رقم الطلب: ${r.id}`
+    ].join("\n");
+    window.open(`https://wa.me/${intlOwnerPhone()}?text=${encodeURIComponent(text)}`, "_blank");
+  }
+
+  async function refreshSubscription() {
+    const msg = document.getElementById("payMsg");
+    if (!authToken) { alert("سجّل دخول الأول."); return; }
+    msg.style.color = "#cbd5e1"; msg.innerText = "جاري التحديث...";
+    const ok = await refreshFromServer(false);
+    renderPendingRequest();
+    if (!ok) { msg.innerText = ""; return; }
+    const p = getActivePlan();
+    if (p.id !== "free") {
+      msg.style.color = "#6ee7b7";
+      msg.innerText = `✓ باقتك الحالية: ${p.name} حتى ${fmtDate(verifiedSub.lastEnd || verifiedSub.endsAt)}`;
+    } else {
+      msg.style.color = "#fde68a";
+      msg.innerText = "لسه مفيش تفعيل. بعد ما نتأكد من التحويل هتتفعل باقتك، جرّب التحديث بعد شوية.";
+    }
+  }
+
+  function createOrJoinOfficeGroup() {
+    if (!currentUser) { openAuthModal(); return; }
+    const name = document.getElementById("officeNameInput").value.trim();
+    const code = document.getElementById("officeCodeInput").value.trim();
+    if (!name && !code) return alert("اكتب اسم المكتب أو كود المجموعة");
+    const ws = ensureOfficeWorkspace(name || "مكتب عقاري", code);
+    marketScope = "office";
+    localStorage.setItem("gl_market_scope", "office");
+    renderOfficeStatus();
+    renderPosts();
+    alert(`✓ تم الدخول إلى مساحة المكتب المعزولة: ${ws.name} (${ws.officeId})`);
+  }
+
+  function leaveOfficeGroup() {
+    marketScope = "public";
+    localStorage.setItem("gl_market_scope", "public");
+    renderOfficeStatus();
+    renderPosts();
+  }
+
+  function renderOfficeStatus() {
+    const box = document.getElementById("officeStatusBox");
+    if (!box) return;
+    if (marketScope === "office" && currentOffice) {
+      box.innerHTML = `🏢 مساحة مكتب معزولة: <strong>${currentOffice.name}</strong> • الكود: <span class="virtual-badge">${currentOffice.officeId}</span>`;
+    } else {
+      box.innerHTML = `🌐 أنت الآن على السوق العام (الحساب الفردي).`;
+    }
+  }
+
+  function loadChatsMap() {
+    try { return JSON.parse(localStorage.getItem(CHATS_KEY) || "{}"); }
+    catch (_) { return {}; }
+  }
+
+  function openChatCallModal(postId) {
+    const pool = marketScope === "office" ? loadOfficePosts() : posts;
+    const post = pool.find(p => String(p.id) === String(postId)) || posts.find(p => String(p.id) === String(postId));
+    if (!post) return;
+    activeChatPost = post;
+    const vNum = post.virtualPhone || getOrCreateVirtualNumber(post.author + post.id);
+    document.getElementById("chatTargetTitle").innerText = `💬 شات مع ${post.author}`;
+    document.getElementById("chatTargetMeta").innerText = `الإعلان: ${post.title} • رقم المنصة: ${vNum} (الرقم الحقيقي مخفي)`;
+    document.getElementById("inAppCallBox").style.display = "none";
+    endInAppCall(true);
+    renderChatMessages();
+    document.getElementById("chatCallModal").style.display = "flex";
+  }
+
+  function closeChatCallModal() {
+    endInAppCall(true);
+    document.getElementById("chatCallModal").style.display = "none";
+    activeChatPost = null;
+  }
+
+  function renderChatMessages() {
+    if (!activeChatPost) return;
+    const mapObj = loadChatsMap();
+    const key = String(activeChatPost.id);
+    const msgs = mapObj[key] || [
+      { sender: "them", text: `أهلاً بك، أنا ${activeChatPost.author}. متاح للتفاصيل والمعاينة عبر المنصة.`, time: "الآن" }
+    ];
+    const box = document.getElementById("chatMessagesBox");
+    box.innerHTML = msgs.map(m => `
+      <div class="chat-msg ${m.sender === "me" ? "me" : "them"}">
+        <div>${m.text}</div>
+        <div style="font-size:10px;opacity:0.75;margin-top:3px;">${m.time || ""}</div>
+      </div>
+    `).join("");
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function sendChatMessage() {
+    if (!activeChatPost) return;
+    const inp = document.getElementById("chatInput");
+    const txt = (inp.value || "").trim();
+    if (!txt) return;
+    const mapObj = loadChatsMap();
+    const key = String(activeChatPost.id);
+    if (!mapObj[key]) mapObj[key] = [];
+    const nowTime = new Date().toTimeString().slice(0, 5);
+    mapObj[key].push({ sender: "me", text: txt, time: nowTime });
+    localStorage.setItem(CHATS_KEY, JSON.stringify(mapObj));
+    inp.value = "";
+    renderChatMessages();
+  }
+
+  function startInAppCall() {
+    if (!activeChatPost) return;
+    const vNum = activeChatPost.virtualPhone || getOrCreateVirtualNumber(activeChatPost.author + activeChatPost.id);
+    document.getElementById("inAppCallBox").style.display = "block";
+    document.getElementById("callStatusText").innerText = `📞 متصل داخلياً بالرقم ${vNum} (بدون كشف الرقم الخارجي)`;
+    callSeconds = 0;
+    callMuted = false;
+    document.getElementById("muteCallBtn").innerText = "🔇 كتم الصوت";
+    clearInterval(callInterval);
+    callInterval = setInterval(() => {
+      callSeconds++;
+      const mm = String(Math.floor(callSeconds / 60)).padStart(2, "0");
+      const ss = String(callSeconds % 60).padStart(2, "0");
+      document.getElementById("callTimerText").innerText = `${mm}:${ss}`;
+    }, 1000);
+  }
+
+  function toggleMuteCall() {
+    callMuted = !callMuted;
+    document.getElementById("muteCallBtn").innerText = callMuted ? "🔊 إلغاء الكتم" : "🔇 كتم الصوت";
+  }
+
+  function endInAppCall(silent = false) {
+    clearInterval(callInterval);
+    callInterval = null;
+    if (!silent) {
+      document.getElementById("inAppCallBox").style.display = "none";
+    }
+  }
+
+  function openDealFromChat() {
+    if (!activeChatPost) return;
+    const pid = activeChatPost.id;
+    closeChatCallModal();
+    openVirtualDealModal(pid);
+  }
+
+
+  // ===== v31: DAILY LEAD SYNC ENGINE =====
+  const SYNC_SEEN_KEY = "gl_sync_seen_v1";
+  const SYNC_LOGS_KEY = "gl_sync_logs_v1";
+
+  function classifyLeadText(txt) {
+    const t = normalizeText(txt);
+    if (t.includes("مطلوب ايجار") || t.includes("عايز استاجر") || t.includes("مطلوب شقه ايجار")) return "want_rent";
+    if (t.includes("مطلوب شراء") || t.includes("عايز اشتري") || t.includes("مطلوب شقه")) return "want_buy";
+    if (t.includes("للايجار") || t.includes("ايجار") || t.includes("rent")) return "rent";
+    return "sell";
+  }
+
+  function extractLeadPhone(txt) {
+    const m = (txt || "").match(/(?:\+?20|0)?1[0125][0-9]{8}/);
+    return m ? m[0] : "غير مسجل";
+  }
+
+  function extractLeadArea(txt) {
+    const m = (txt || "").match(/(\d{2,4})\s*(?:م|م²|sqm|m2)/i);
+    return m ? parseInt(m[1], 10) : 0;
+  }
+
+  function extractLeadPrice(txt) {
+    const m = (txt || "").match(/(\d[\d,]{3,})/);
+    return m ? parseInt(m[1].replace(/,/g, ""), 10) : 0;
+  }
+
+  function simpleHash(str) {
+    let h = 0;
+    for (let i = 0; i < str.length; i++) { h = ((h << 5) - h) + str.charCodeAt(i); h |= 0; }
+    return String(h);
+  }
+
+  function ingestLeadsArray(items, sourceLabel = "Daily Task") {
+    const seen = new Set(JSON.parse(localStorage.getItem(SYNC_SEEN_KEY) || "[]"));
+    let added = 0, skipped = 0;
+    (items || []).forEach((it, idx) => {
+      const rawText = typeof it === "string" ? it : `${it.title || ""} ${it.desc || ""} ${it.contact || ""}`;
+      const fp = simpleHash(normalizeText(rawText));
+      if (seen.has(fp)) { skipped++; return; }
+      seen.add(fp);
+      const type = (typeof it === "object" && it.type) ? it.type : classifyLeadText(rawText);
+      const contact = (typeof it === "object" && it.contact) ? it.contact : extractLeadPhone(rawText);
+      const area = (typeof it === "object" && it.area) ? Number(it.area) : extractLeadArea(rawText);
+      const price = (typeof it === "object" && it.price) ? Number(it.price) : extractLeadPrice(rawText);
+      const newPost = {
+        id: Date.now() + idx + Math.floor(Math.random() * 999),
+        type,
+        title: (typeof it === "object" && it.title) ? it.title : rawText.slice(0, 70),
+        location: (typeof it === "object" && it.location) ? it.location : "مصر — العاشر من رمضان",
+        price,
+        area,
+        payment: type === "rent" || type === "want_rent" ? "إيجار شهري" : "كاش",
+        contact,
+        virtualPhone: getOrCreateVirtualNumber(contact + idx),
+        author: `مهمة يومية (${sourceLabel})`,
+        verified: false,
+        desc: rawText,
+        date: new Date().toISOString().slice(0, 10)
+      };
+      posts.unshift(newPost);
+      learnFromPost(newPost);
+      added++;
+    });
+    localStorage.setItem(SYNC_SEEN_KEY, JSON.stringify([...seen]));
+    localStorage.setItem("gl_market_posts", JSON.stringify(posts));
+
+    const logs = JSON.parse(localStorage.getItem(SYNC_LOGS_KEY) || "[]");
+    logs.unshift({ time: new Date().toLocaleString("ar-EG"), source: sourceLabel, added, skipped });
+    localStorage.setItem(SYNC_LOGS_KEY, JSON.stringify(logs.slice(0, 30)));
+    renderSyncLogs();
+    renderPosts();
+    document.getElementById("syncStatusPill").innerText = `✓ تمت المهمة (${sourceLabel}): تمت إضافة ${added} إعلان جديد وتجاهل ${skipped} مكرر.`;
+  }
+
+  function parseAndImportSmartPaste() {
+    const raw = (document.getElementById("smartPasteInput").value || "").trim();
+    if (!raw) return alert("الصق نص إعلان واحد على الأقل.");
+    const lines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    ingestLeadsArray(lines, "Smart Paste");
+    document.getElementById("smartPasteInput").value = "";
+  }
+
+  function importSyncedJsonFile(ev) {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        ingestLeadsArray(Array.isArray(data) ? data : [data], file.name);
+      } catch (_) {
+        alert("ملف JSON غير صالح.");
+      }
+    };
+    reader.readAsText(file, "utf-8");
+  }
+
+  function runDailySyncTask() {
+    const sampleBatch = [
+      "شقة 115م للبيع بالعاشر من رمضان الحي 14 سعر 1750000 01055443322",
+      "عايز أستأجر شقة 125م في مدينة نصر ميزانية 15000 01277889900"
+    ];
+    ingestLeadsArray(sampleBatch, "Scheduled Daily Runner");
+  }
+
+  function renderSyncLogs() {
+    const el = document.getElementById("syncLogsList");
+    if (!el) return;
+    const logs = JSON.parse(localStorage.getItem(SYNC_LOGS_KEY) || "[]");
+    if (!logs.length) { el.innerHTML = `<div style="color:var(--muted);font-size:12px;">لا توجد سجلات بعد.</div>`; return; }
+    el.innerHTML = logs.map(l => `
+      <div class="deal-log-card">
+        <div><strong>${l.source}</strong> • ${l.time}</div>
+        <div style="color:#6ee7b7;margin-top:4px;">مضاف: ${l.added} | مكرر تم تجاهله: ${l.skipped}</div>
+      </div>
+    `).join("");
+  }
+
+  let currentUser = JSON.parse(localStorage.getItem("gl_current_user") || "null");
+  let pendingAuth = null;
+  let generatedOtp = null;
+
+  function renderUserArea() {
+    const area = document.getElementById("userArea");
+    if (currentUser) {
+      const vNum = currentUser.virtualPhone || getOrCreateVirtualNumber(currentUser.email + currentUser.name);
+      const vBadge = currentUser.verified
+        ? `<span class="badge-verified">موثّق ✓</span>`
+        : `<span class="badge-unverified">غير موثّق</span>`;
+      area.innerHTML = `<span class="account-pill">👤 ${currentUser.name} <span class="virtual-badge">${vNum}</span> ${vBadge} <button type="button" class="btn btn-danger" style="padding:3px 8px;font-size:11px;" onclick="logoutUser()">خروج</button></span>`;
+      document.getElementById("authRequiredNote").style.display = "none";
+    } else {
+      area.innerHTML = `<button type="button" class="btn btn-gold" onclick="openAuthModal()">تسجيل / إنشاء حساب</button>`;
+      document.getElementById("authRequiredNote").style.display = "block";
+    }
+  }
+
+  function openAuthModal() {
+    setAuthMode(authMode);
+    document.getElementById("authStep1").style.display = "block";
+    document.getElementById("authStep2").style.display = "none";
+    document.getElementById("authModal").style.display = "flex";
+  }
+  function closeAuthModal() { document.getElementById("authModal").style.display = "none"; }
+  function backToAuthStep1() {
+    document.getElementById("authStep1").style.display = "block";
+    document.getElementById("authStep2").style.display = "none";
+  }
+
+  function generateSixDigitOtp() {
+    return String(Math.floor(100000 + Math.random() * 900000));
+  }
+
+  function sendOtpCode() {
+    const name = document.getElementById("authName").value.trim();
+    const phone = document.getElementById("authEmail").value.trim();
+    const pass = document.getElementById("authPass").value.trim();
+    if (!name || !phone || !pass) return alert("يرجى ملء الاسم ورقم الهاتف وكلمة المرور");
+
+    pendingAuth = { name, email: phone, pass };
+    generatedOtp = generateSixDigitOtp();
+    document.getElementById("otpTargetPhone").innerText = phone;
+    document.getElementById("otpPreviewCode").innerText = generatedOtp;
+    document.getElementById("otpInput").value = "";
+    document.getElementById("authStep1").style.display = "none";
+    document.getElementById("authStep2").style.display = "block";
+  }
+
+  function resendOtpCode() {
+    if (!pendingAuth) return;
+    generatedOtp = generateSixDigitOtp();
+    document.getElementById("otpPreviewCode").innerText = generatedOtp;
+    document.getElementById("otpInput").value = "";
+    alert("تم إرسال كود تحقق جديد!");
+  }
+
+  function verifyOtpAndLogin() {
+    const entered = document.getElementById("otpInput").value.trim();
+    if (entered !== generatedOtp) {
+      return alert("الكود غير صحيح! يرجى إدخال الـ 6 أرقام الظاهرة في رسالة المحاكاة.");
+    }
+    currentUser = {
+      name: pendingAuth.name,
+      email: pendingAuth.email,
+      verified: true,
+      verifiedAt: new Date().toISOString(),
+      passwordHash: null,
+      planId: "free",
+      virtualPhone: getOrCreateVirtualNumber(pendingAuth.email + pendingAuth.name),
+      joinedAt: new Date().toISOString()
+    };
+    const _pw = pendingAuth.pass, _salt = currentUser.joinedAt;
+    hashPassword(_pw, _salt).then(h => { if (currentUser) { currentUser.passwordHash = h; localStorage.setItem("gl_current_user", JSON.stringify(currentUser)); } });
+    localStorage.setItem("gl_current_user", JSON.stringify(currentUser));
+    pendingAuth = null;
+    generatedOtp = null;
+    closeAuthModal();
+    restoreSubscription();
+    window.addEventListener("error", function(ev) {
+    const st = document.getElementById("pinStatus");
+    if (st && ev && ev.message) {
+      console.warn("Runtime guarded:", ev.message);
+    }
+  });
+
+  
+  (function detectInAppBrowser() {
+    const ua = navigator.userAgent || "";
+    const proto = window.location.protocol || "";
+    const isInApp = /FBAN|FBAV|Instagram|WhatsApp|Line|wv\)|WebView/i.test(ua);
+    const isLocalFile = proto === "content:" || proto === "file:";
+    if (isInApp || isLocalFile) {
+      const n = document.getElementById("inAppMapNotice");
+      if (n) n.style.display = "block";
+    }
+  })();
+
+
+  const vdAmtEl = document.getElementById("vdDealAmount");
+  const vdPctEl = document.getElementById("vdCommissionPct");
+  if (vdAmtEl && !vdAmtEl.dataset.bound) { vdAmtEl.dataset.bound = "1"; vdAmtEl.addEventListener("input", updateCommissionPreview); }
+  if (vdPctEl && !vdPctEl.dataset.bound) { vdPctEl.dataset.bound = "1"; vdPctEl.addEventListener("input", updateCommissionPreview); }
+
+  renderUserArea();
+    renderPosts();
+  }
+
+  function logoutUser() {
+    if (authToken) { api("POST", "/api/logout").catch(() => {}); }
+    clearSession();
+  }
+
+  const DEFAULT_POSTS = [
+    { id: 1, type: "sell", title: "شقة 125م تشطيب سوبر لوكس", location: "مصر — العاشر من رمضان، الحي الـ 11", price: 1850000, area: 125, payment: "كاش", contact: "01000000001", author: "حساب تجريبي", desc: "دور ثالث، أسانسير، قريبة من الخدمات والمدارس.", date: "2026-12-17" },
+    { id: 2, type: "rent", title: "شقة مفروشة للإيجار الشهري", location: "مصر — التجمع الخامس", price: 24000, area: 140, payment: "إيجار شهري", contact: "01000000002", author: "حساب تجريبي", desc: "3 غرف نوم، مكيفة بالكامل، قريبة من شارع التسعين.", date: "2026-12-16" },
+    { id: 3, type: "want_buy", title: "أنا عايز شقة في حدود الميزانية بالتقسيط", location: "مصر — الشيخ زايد أو أكتوبر", price: 3200000, area: 150, payment: "تقسيط", contact: "01000000003", author: "حساب تجريبي", desc: "مطلوب شقة استلام فوري أو خلال سنة بمقدم مناسب.", date: "2026-12-15" }
+  ];
+  // Multi-Tenant Isolated Office Workspace (Individuals vs Offices)
+  let currentOffice = JSON.parse(localStorage.getItem("gl_office_workspace") || "null");
+  let marketScope = localStorage.getItem("gl_market_scope") || "public"; // "public" | "office"
+
+  function getOfficePostsKey() {
+    if (!currentOffice || !currentOffice.officeId) return null;
+    return `gl_office_posts_${currentOffice.officeId}`;
+  }
+  function loadOfficePosts() {
+    const key = getOfficePostsKey();
+    if (!key) return [];
+    return JSON.parse(localStorage.getItem(key) || "[]");
+  }
+  function saveOfficePosts(arr) {
+    const key = getOfficePostsKey();
+    if (!key) return;
+    localStorage.setItem(key, JSON.stringify(arr));
+  }
+  function ensureOfficeWorkspace(name, joinCode) {
+    const cleanCode = (joinCode || "").trim().toUpperCase();
+    const officeId = cleanCode || ("OFF-10TH-" + Math.random().toString(36).slice(2, 6).toUpperCase());
+    currentOffice = { officeId, name: (name || "مكتب عقاري").trim(), createdAt: new Date().toISOString() };
+    localStorage.setItem("gl_office_workspace", JSON.stringify(currentOffice));
+    return currentOffice;
+  }
+
+  let posts = JSON.parse(localStorage.getItem("gl_market_posts") || "null") || DEFAULT_POSTS;
+
+  function prefillPostFromValuation() {
+    switchTab("marketplace");
+    if (!lastValuation) return;
+    document.getElementById("postType").value = lastValuation.dealType === "rent" ? "rent" : "sell";
+    document.getElementById("postLocation").value = lastValuation.label;
+    document.getElementById("postArea").value = lastValuation.area;
+    document.getElementById("postPrice").value = Math.round(lastValuation.totalLocal);
+    document.getElementById("postPayment").value = lastValuation.payment;
+    document.getElementById("postTitle").value = `${lastValuation.dealType === 'rent' ? 'للإيجار' : 'للبيع'}: شقة ${lastValuation.area}م — ${lastValuation.label}`;
+  }
+
+  function publishPost() {
+    if (!currentUser) { openAuthModal(); return; }
+    const type = document.getElementById("postType").value;
+    const title = document.getElementById("postTitle").value.trim();
+    const location = document.getElementById("postLocation").value.trim();
+    const price = parseFloat(document.getElementById("postPrice").value) || 0;
+    const area = parseFloat(document.getElementById("postArea").value) || 0;
+    const payment = document.getElementById("postPayment").value;
+    const contact = document.getElementById("postContact").value.trim();
+    const desc = document.getElementById("postDesc").value.trim();
+    if (!title || !location) return alert("يرجى كتابة عنوان المنشور والمكان");
+    const postId = Date.now(); const newPost = { id: postId, type, title, location, price, area, payment, contact: contact || currentUser.email, virtualPhone: currentUser.virtualPhone || getOrCreateVirtualNumber(currentUser.email + currentUser.name), author: currentUser.name, verified: !!currentUser.verified, desc, date: new Date().toISOString().slice(0, 10) };
+    if (marketScope === "office" && currentOffice) {
+      const offPosts = loadOfficePosts();
+      offPosts.unshift(newPost);
+      saveOfficePosts(offPosts);
+    } else {
+      posts.unshift(newPost);
+      localStorage.setItem("gl_market_posts", JSON.stringify(posts));
+    }
+    learnFromPost(newPost);
+    document.getElementById("postTitle").value = "";
+    document.getElementById("postDesc").value = "";
+    renderPosts();
+  }
+
+  function renderPosts() {
+    const filterType = document.getElementById("filterPostType").value;
+    const search = normalizeText(document.getElementById("filterPostSearch").value);
+    const listEl = document.getElementById("postsList");
+    const sourcePosts = (marketScope === "office" && currentOffice) ? loadOfficePosts() : posts;
+    const filtered = sourcePosts.filter(p => {
+      if (filterType === "sell" && p.type !== "sell") return false;
+      if (filterType === "rent" && p.type !== "rent") return false;
+      if (filterType === "want" && !p.type.startsWith("want")) return false;
+      if (search && !normalizeText(`${p.title} ${p.location} ${p.desc} ${p.author}`).includes(search)) return false;
+      return true;
+    });
+    if (!filtered.length) {
+      listEl.innerHTML = `<div class="status-pill">لا توجد منشورات مطابقة حالياً — أضف أول منشور!</div>`;
+      return;
+    }
+    listEl.innerHTML = filtered.map(p => {
+      const badgeCls = p.type === "sell" ? "badge-sell" : (p.type === "rent" ? "badge-rent" : "badge-want");
+      const badgeTxt = p.type === "sell" ? "للبيع" : (p.type === "rent" ? "للإيجار" : (p.type === "want_rent" ? "مطلوب إيجار" : "مطلوب شراء (أنا عايز)"));
+      return `
+        <div class="post-card">
+          <div class="post-header">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="badge ${badgeCls}">${badgeTxt}</span>
+              <strong style="font-size:15px;">${p.title}</strong>
+            </div>
+            <div class="post-price">${Number(p.price).toLocaleString("en-US")} (${p.payment})</div>
+          </div>
+          <div style="color:#cbd5e1;font-size:13px;line-height:1.6;">${p.desc || ""}</div>
+          <div class="post-meta">
+            <span>📍 ${p.location}</span>
+            ${p.area ? `<span>📐 ${p.area} م²</span>` : ""}
+            <span>👤 ${p.author} ${p.verified ? '<span class="badge-verified">موثّق ✓</span>' : ''}</span>
+            <span class="virtual-badge">📞 ${p.virtualPhone || getOrCreateVirtualNumber(p.author + p.id)}</span>
+            <span style="color:#94a3b8;">🔒 (${maskRealContact(p.contact)})</span>
+            <span>🗓 ${p.date}</span>
+          </div>
+          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-gold" style="padding:6px 12px;font-size:12px;" onclick="openChatCallModal(${p.id})">💬 شات وكول داخلي</button>
+            <button type="button" class="btn btn-ghost" style="padding:6px 12px;font-size:12px;" onclick="openVirtualDealModal(${p.id})">💼 تسجيل صفقة وعمولة</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  applyBrandName();
+  renderUserArea();
+  renderPlansGrid();
+  renderOfficeStatus();
+  renderPosts();
+  initSession();
+
+  window.addEventListener("load", () => {
+    setTimeout(() => {
+      if (window.L && typeof window.L.map === "function") {
+        initMapSafe();
+        if (map) { try { map.invalidateSize(); } catch (_) {} }
+      }
+    }, 300);
+  });
+
+</script>
+
+<!-- RECEIPT MODAL -->
+<div class="modal-backdrop" id="receiptModal">
+  <div class="modal-card" style="max-width:480px;background:#fff;color:#111;">
+    <div id="receiptBody"></div>
+    <div class="receipt-actions" style="display:flex;gap:8px;margin-top:14px;">
+      <button type="button" class="btn btn-gold" style="flex:1;" onclick="printReceipt()">🖨️ طباعة / حفظ PDF</button>
+      <button type="button" class="btn btn-ghost" style="color:#111;border-color:#999;" onclick="closeReceipt()">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<!-- TERMS / PRIVACY / REFUND MODAL -->
+<div class="modal-backdrop" id="termsModal">
+  <div class="modal-card" style="max-width:600px;max-height:90vh;overflow-y:auto;line-height:1.8;font-size:13.5px;">
+    <h2 class="card-title" style="margin-bottom:6px;">📜 الشروط والخصوصية والاسترداد</h2>
+    <div style="font-size:11.5px;color:var(--muted);margin-bottom:10px;">آخر تحديث: 18 ديسمبر 2026</div>
+
+    <h3 style="color:var(--gold-light);font-size:14px;margin:12px 0 4px;">أولاً: شروط الاستخدام</h3>
+    <ul style="padding-inline-start:18px;margin:0;">
+      <li>التقييمات المعروضة <b>تقديرية استرشادية</b> مبنية على بيانات ونماذج حسابية، وليست تقييماً رسمياً معتمداً، ولا تغني عن معاينة العقار أو استشارة مُقيّم مرخّص.</li>
+      <li>المنصة وسيط عرض فقط، ولا تضمن صحة الإعلانات أو بيانات المعلنين، والتعاقد يكون على مسؤولية أطرافه. تحقق من العقار والمستندات قبل أي دفع.</li>
+      <li>أنت مسؤول عن صحة بياناتك وسرية حسابك، ويُمنع نشر محتوى مضلل أو مخالف أو انتحال هوية.</li>
+      <li>يحق للمنصة إيقاف أي حساب أو إعلان مخالف.</li>
+      <li>الصفقات المسجّلة عبر المنصة تخضع لنسبة العمولة المعروضة وقت تسجيل الصفقة.</li>
+    </ul>
+
+    <h3 style="color:var(--gold-light);font-size:14px;margin:12px 0 4px;">ثانياً: الاشتراك والدفع</h3>
+    <ul style="padding-inline-start:18px;margin:0;">
+      <li>مدة كل اشتراك 30 يوماً من تاريخ إصدار كود التفعيل، ولا يوجد تجديد تلقائي ولا يُسحب منك أي مبلغ دون تحويلك أنت.</li>
+      <li>الدفع حالياً عبر <b>فودافون كاش</b> فقط، ويتم التفعيل بعد التحقق اليدوي من وصول التحويل (المبلغ ورقم العملية)، وقد يستغرق ذلك عدة ساعات.</li>
+      <li>كود التفعيل مرتبط برقم حسابك ولا يصلح لحساب آخر ويُستخدم مرة واحدة. التجديد المبكر تُضاف مدته إلى المدة المتبقية.</li>
+      <li>حدود التقييمات الشهرية المذكورة في كل باقة تتجدد أول كل شهر ميلادي.</li>
+      <li>إذا حوّلت مبلغاً مختلفاً عن سعر الباقة قد يتأخر التفعيل حتى مراجعة الطلب.</li>
+    </ul>
+
+    <h3 style="color:var(--gold-light);font-size:14px;margin:12px 0 4px;">ثالثاً: الاسترداد</h3>
+    <ul style="padding-inline-start:18px;margin:0;">
+      <li>الباقات خدمة رقمية؛ لا يُسترد المبلغ بعد تفعيل الباقة واستخدامها.</li>
+      <li>يُرد المبلغ كاملاً إذا لم يتم تفعيل باقتك خلال 72 ساعة من تحويلك، أو إذا حوّلت مبلغاً زائداً بالخطأ (يُرد الفرق).</li>
+      <li>للاسترداد تواصل معنا برقم العملية على الرقم المذكور أدناه.</li>
+    </ul>
+
+    <h3 style="color:var(--gold-light);font-size:14px;margin:12px 0 4px;">رابعاً: الخصوصية</h3>
+    <ul style="padding-inline-start:18px;margin:0;">
+      <li>البيانات التي نحفظها: الاسم، رقم الهاتف، كلمة المرور (مُشفّرة بصيغة هاش)، إعلاناتك ومحادثاتك داخل المنصة، وبيانات طلبات الدفع.</li>
+      <li>حسابك (الاسم والموبايل وكلمة المرور المشفّرة) وطلبات الدفع واشتراكاتك محفوظة على <b>سيرفر المنصة</b>. أما الإعلانات والمحادثات وسجل التقييمات فمحفوظة حالياً <b>داخل متصفحك</b>، فمسح بيانات المتصفح قد يحذفها.</li>
+      <li>نستخدم رقم هاتفك وبيانات التحويل للتحقق من الدفع والتواصل معك بخصوص اشتراكك فقط. ورسالة طلب الدفع تُرسل عبر واتساب لصاحب المنصة.</li>
+      <li>لا نبيع بياناتك. لحذف بياناتك أو تعديلها تواصل معنا.</li>
+    </ul>
+
+    <p style="margin-top:12px;">للتواصل والدعم: <b id="termsContact"></b></p>
+    <button type="button" class="btn btn-gold" style="width:100%;" onclick="closeTermsModal()">فهمت ✓</button>
+  </div>
+</div>
+
+<!-- PAYMENT (VODAFONE CASH) MODAL -->
+<div class="modal-backdrop" id="payModal">
+  <div class="modal-card" style="max-width:520px;max-height:92vh;overflow-y:auto;">
+    <h2 class="card-title" id="payPlanTitle" style="margin-bottom:10px;">💎 الاشتراك</h2>
+
+    <div class="otp-sms-banner">
+      <strong>1️⃣ حوّل المبلغ على فودافون كاش</strong><br/>
+      المبلغ: <strong id="payAmount"></strong><br/>
+      للرقم: <span class="otp-code-display" id="payNumber" style="font-size:18px;"></span>
+      <button type="button" class="btn btn-ghost" style="padding:3px 10px;font-size:12px;" onclick="copyPayNumber()">نسخ</button>
+    </div>
+
+    <div class="group" style="margin-top:10px;">
+      <label class="group-label">2️⃣ رقم المحفظة اللي حولت منها</label>
+      <input id="paySender" type="tel" inputmode="numeric" placeholder="010xxxxxxxx" />
+    </div>
+    <div class="group">
+      <label class="group-label">رقم العملية (من رسالة فودافون كاش بعد التحويل)</label>
+      <input id="payTxRef" type="text" placeholder="مثال: 1234567890" />
+    </div>
+    <label style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:#cbd5e1;margin-top:10px;"><input type="checkbox" id="payAgree" style="width:auto;margin-top:4px;" /><span>أوافق على <a href="#" onclick="openTermsModal();return false;" style="color:var(--gold-light);">الشروط وسياسة الخصوصية والاسترداد</a></span></label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+      <button type="button" id="paySubmitBtn" class="btn btn-emerald" style="margin-top:0;flex:1;" onclick="submitServerRequest()">إرسال طلب الاشتراك ✓</button>
+      <button type="button" id="payNotifyBtn" class="btn btn-gold" style="margin-top:0;display:none;" onclick="notifyOwnerWhatsapp()">نبّه صاحب المنصة على واتساب</button>
+    </div>
+    <div id="payMsg" style="margin-top:8px;font-size:12.5px;color:#fca5a5;line-height:1.6;white-space:pre-line;"></div>
+    <div id="payPending" style="margin-top:10px;"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+      <button type="button" class="btn btn-ghost" style="margin-top:0;flex:1;" onclick="refreshSubscription()">🔄 تحديث حالة اشتراكي</button>
+      <button type="button" class="btn btn-ghost" style="margin-top:0;" onclick="closePaymentModal()">إغلاق</button>
+    </div>
+
+    <details style="margin-top:14px;border-top:1px solid var(--border-soft);padding-top:10px;">
+      <summary style="cursor:pointer;color:var(--gold-light);font-size:13px;">🛟 الطريقة البديلة (كود التفعيل)</summary>
+      <p style="font-size:12px;color:#94a3b8;line-height:1.7;">لو السيرفر مش شغال، أو وصلك كود تفعيل من صاحب المنصة:</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-ghost" style="margin-top:0;" onclick="sendPaymentProof()">إرسال إثبات الدفع على واتساب</button>
+        <button type="button" class="btn btn-ghost" style="margin-top:0;" onclick="copyRequestMessage()">نسخ رسالة الطلب</button>
+      </div>
+      <div class="group" style="margin-top:10px;">
+        <label class="group-label">كود التفعيل</label>
+        <textarea id="payCodeInput" rows="3" placeholder="MGL1...." style="direction:ltr;font-size:12px;"></textarea>
+      </div>
+      <button type="button" class="btn btn-gold" style="width:100%;" onclick="activateWithCode()">تفعيل الباقة بالكود 🔓</button>
+    </details>
+  </div>
+</div>
+
+<!-- VIRTUAL CALL & DEAL / COMMISSION MODAL -->
+<div class="modal-backdrop" id="virtualDealModal">
+  <div class="modal-card" style="max-width:490px;">
+    <h2 class="card-title" style="margin-bottom:8px;">📞 تواصل داخلي وحجز صفقة (حماية العمولة)</h2>
+    <div id="vdTargetInfo" class="status-pill" style="margin-bottom:12px;"></div>
+
+    <div class="group">
+      <label class="group-label">رسالة أو طلب معاينة داخل المنصة</label>
+      <textarea id="vdMessage" rows="2" placeholder="مثال: مهتم بالمعاينة غداً الساعة 4 عصراً عبر رقم المنصة..."></textarea>
+    </div>
+
+    <div class="num-grid" style="grid-template-columns: repeat(2, 1fr);">
+      <div>
+        <label>قيمة الصفقة المتوقعة</label>
+        <input id="vdDealAmount" type="number" value="1800000" />
+      </div>
+      <div>
+        <label>نسبة العمولة (%)</label>
+        <input id="vdCommissionPct" type="number" step="0.5" value="2.5" />
+      </div>
+    </div>
+
+    <div id="vdCommissionPreview" class="otp-sms-banner" style="margin-top:8px;">
+      العمولة المستحقة للمنصة: <strong>45,000</strong>
+    </div>
+
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+      <button type="button" class="btn btn-gold" style="flex:1;" onclick="simulateVirtualCall()">🎙️ اتصال داخلي (بدون كشف الرقم)</button>
+      <button type="button" class="btn btn-emerald" style="margin-top:0; flex:1;" onclick="confirmDealAndCommission()">تسجيل الصفقة والعمولة ✓</button>
+      <button type="button" class="btn btn-ghost" onclick="closeVirtualDealModal()">إغلاق</button>
+    </div>
+
+    <div style="margin-top:14px; border-top:1px solid var(--border-soft); padding-top:10px;">
+      <div class="group-label">سجل الصفقات والعمولات المسجلة في المنصة</div>
+      <div id="dealsLogList" style="max-height:170px; overflow-y:auto;"></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- IN-APP CHAT & CALL MODAL -->
+<div class="modal-backdrop" id="chatCallModal">
+  <div class="modal-card" style="max-width:540px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <div>
+        <h2 class="card-title" id="chatTargetTitle">💬 محادثة داخلية</h2>
+        <div style="font-size:11.5px;color:var(--muted);" id="chatTargetMeta"></div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button type="button" class="btn btn-gold" onclick="startInAppCall()">📞 كول (Call)</button>
+        <button type="button" class="btn btn-ghost" onclick="closeChatCallModal()">✕</button>
+      </div>
+    </div>
+
+    <div class="call-overlay" id="inAppCallBox">
+      <div style="font-size:14px;font-weight:800;color:var(--gold-light);" id="callStatusText">🎙️ جاري الاتصال الداخلي...</div>
+      <div style="font-size:22px;font-weight:800;margin:6px 0;" id="callTimerText">00:00</div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+        <button type="button" class="btn btn-ghost" id="muteCallBtn" onclick="toggleMuteCall()">🔇 كتم الصوت</button>
+        <button type="button" class="btn btn-danger" onclick="endInAppCall()">إنهاء المكالمة</button>
+      </div>
+    </div>
+
+    <div class="chat-box" id="chatMessagesBox"></div>
+
+    <div style="display:flex;gap:8px;">
+      <input id="chatInput" type="text" placeholder="اكتب رسالتك هنا..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendChatMessage();}" />
+      <button type="button" class="btn btn-emerald" style="width:auto;margin-top:0;padding:9px 16px;" onclick="sendChatMessage()">إرسال</button>
+    </div>
+
+    <div style="margin-top:12px;border-top:1px solid var(--border-soft);padding-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span style="font-size:12px;color:var(--muted);" id="chatCommissionInfo">توثيق الصفقة وحساب العمولة متاح</span>
+      <button type="button" class="btn btn-ghost" style="font-size:12px;" onclick="openDealFromChat()">💼 تسجيل صفقة وعمولة</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
